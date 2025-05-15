@@ -2,3 +2,4 @@ backend/.idea
 backend/.venv
 backend/venv
 backend/.env
+**/__pycache__/
