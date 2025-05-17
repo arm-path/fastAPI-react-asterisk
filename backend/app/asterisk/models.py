@@ -1,10 +1,22 @@
-from typing import List, Optional
-
-from sqlalchemy import BigInteger, Column, DECIMAL, DateTime, Enum, Float, ForeignKeyConstraint, Index, Integer, String, Table, Text
-from sqlalchemy.dialects.mysql import TINYINT
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 import datetime
 import decimal
+from typing import List, Optional
+
+from sqlalchemy import (BigInteger,
+                        Column,
+                        DECIMAL,
+                        DateTime,
+                        Enum,
+                        Float,
+                        ForeignKeyConstraint,
+                        Index,
+                        Integer,
+                        String,
+                        Table,
+                        Text)
+from sqlalchemy.dialects.mysql import TINYINT
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
 
 class Base(DeclarativeBase):
     pass
@@ -126,28 +138,54 @@ class Musiconhold(Base):
     musiconhold_entry: Mapped[List['MusiconholdEntry']] = relationship('MusiconholdEntry', back_populates='musiconhold')
 
 
-t_ps_aors = Table(
-    'ps_aors', Base.metadata,
-    Column('id', String(255), nullable=False),
-    Column('contact', String(255)),
-    Column('default_expiration', Integer),
-    Column('mailboxes', String(80)),
-    Column('max_contacts', Integer),
-    Column('minimum_expiration', Integer),
-    Column('remove_existing', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('qualify_frequency', Integer),
-    Column('authenticate_qualify', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('maximum_expiration', Integer),
-    Column('outbound_proxy', String(255)),
-    Column('support_path', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('qualify_timeout', Float),
-    Column('voicemail_extension', String(40)),
-    Column('remove_unavailable', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('qualify_2xx_only', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Index('id', 'id', unique=True),
-    Index('ps_aors_id', 'id'),
-    Index('ps_aors_qualifyfreq_contact', 'qualify_frequency', 'contact')
-)
+class Aors(Base):
+    __tablename__ = 'ps_aors'
+
+    __table_args__ = (
+        Index('id', 'id', unique=True),
+        Index('ps_aors_id', 'id'),
+        Index('ps_aors_qualifyfreq_contact', 'qualify_frequency', 'contact')
+    )
+
+    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    contact: Mapped[Optional[str]] = mapped_column(String(255))
+    default_expiration: Mapped[Optional[int]]
+    mailboxes: Mapped[Optional[str]] = mapped_column(String(80))
+    max_contacts: Mapped[Optional[int]]
+    minimum_expiration: Mapped[Optional[int]]
+    remove_existing = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    qualify_frequency: Mapped[Optional[int]]
+    authenticate_qualify = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    maximum_expiration: Mapped[Optional[int]]
+    outbound_proxy: Mapped[Optional[str]] = mapped_column(String(255))
+    support_path = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    qualify_timeout: Mapped[Optional[float]]
+    voicemail_extension: Mapped[str] = mapped_column(String(40))
+    remove_unavailable = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    qualify_2xx_only = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+
+
+class Auths(Base):
+    __tablename__ = 'ps_auths'
+
+    __table_args__ = (
+        Index('id', 'id', unique=True),
+        Index('ps_auths_id', 'id')
+    )
+
+    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    auth_type = mapped_column(Enum('md5', 'userpass', 'google_oauth'))
+    nonce_lifetime: Mapped[Optional[int]]
+    md5_cred: Mapped[Optional[str]] = mapped_column(String(40))
+    password: Mapped[Optional[str]] = mapped_column(String(80))
+    realm: Mapped[Optional[str]] = mapped_column(String(255))
+    username: Mapped[Optional[str]] = mapped_column(String(40))
+    refresh_token: Mapped[Optional[str]] = mapped_column(String(255))
+    oauth_clientid: Mapped[Optional[str]] = mapped_column(String(255))
+    oauth_secret: Mapped[Optional[str]] = mapped_column(String(255))
+    password_digest: Mapped[Optional[str]] = mapped_column(String(1024))
+    supported_algorithms_uas: Mapped[Optional[str]] = mapped_column(String(1024))
+    supported_algorithms_uac: Mapped[Optional[str]] = mapped_column(String(1024))
 
 
 t_ps_asterisk_publications = Table(
@@ -162,27 +200,6 @@ t_ps_asterisk_publications = Table(
     Index('id', 'id', unique=True),
     Index('ps_asterisk_publications_id', 'id')
 )
-
-
-t_ps_auths = Table(
-    'ps_auths', Base.metadata,
-    Column('id', String(255), nullable=False),
-    Column('auth_type', Enum('md5', 'userpass', 'google_oauth')),
-    Column('nonce_lifetime', Integer),
-    Column('md5_cred', String(40)),
-    Column('password', String(80)),
-    Column('realm', String(255)),
-    Column('username', String(40)),
-    Column('refresh_token', String(255)),
-    Column('oauth_clientid', String(255)),
-    Column('oauth_secret', String(255)),
-    Column('password_digest', String(1024)),
-    Column('supported_algorithms_uas', String(1024)),
-    Column('supported_algorithms_uac', String(1024)),
-    Index('id', 'id', unique=True),
-    Index('ps_auths_id', 'id')
-)
-
 
 t_ps_contacts = Table(
     'ps_contacts', Base.metadata,
@@ -208,7 +225,6 @@ t_ps_contacts = Table(
     Index('ps_contacts_uq', 'id', 'reg_server', unique=True)
 )
 
-
 t_ps_domain_aliases = Table(
     'ps_domain_aliases', Base.metadata,
     Column('id', String(255), nullable=False),
@@ -216,7 +232,6 @@ t_ps_domain_aliases = Table(
     Index('id', 'id', unique=True),
     Index('ps_domain_aliases_id', 'id')
 )
-
 
 t_ps_endpoint_id_ips = Table(
     'ps_endpoint_id_ips', Base.metadata,
@@ -231,155 +246,161 @@ t_ps_endpoint_id_ips = Table(
 )
 
 
-t_ps_endpoints = Table(
-    'ps_endpoints', Base.metadata,
-    Column('id', String(255), nullable=False),
-    Column('transport', String(40)),
-    Column('aors', String(2048)),
-    Column('auth', String(255)),
-    Column('context', String(40)),
-    Column('disallow', String(200)),
-    Column('allow', String(200)),
-    Column('direct_media', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('connected_line_method', Enum('invite', 'reinvite', 'update')),
-    Column('direct_media_method', Enum('invite', 'reinvite', 'update')),
-    Column('direct_media_glare_mitigation', Enum('none', 'outgoing', 'incoming')),
-    Column('disable_direct_media_on_nat', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('dtmf_mode', Enum('rfc4733', 'inband', 'info', 'auto', 'auto_info')),
-    Column('external_media_address', String(40)),
-    Column('force_rport', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('ice_support', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('identify_by', String(80)),
-    Column('mailboxes', String(40)),
-    Column('moh_suggest', String(40)),
-    Column('outbound_auth', String(255)),
-    Column('outbound_proxy', String(255)),
-    Column('rewrite_contact', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('rtp_ipv6', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('rtp_symmetric', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('send_diversion', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('send_pai', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('send_rpid', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('timers_min_se', Integer),
-    Column('timers', Enum('forced', 'no', 'required', 'yes')),
-    Column('timers_sess_expires', Integer),
-    Column('callerid', String(40)),
-    Column('callerid_privacy', Enum('allowed_not_screened', 'allowed_passed_screened', 'allowed_failed_screened', 'allowed', 'prohib_not_screened', 'prohib_passed_screened', 'prohib_failed_screened', 'prohib', 'unavailable')),
-    Column('callerid_tag', String(40)),
-    Column('100rel', Enum('no', 'required', 'peer_supported', 'yes')),
-    Column('aggregate_mwi', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('trust_id_inbound', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('trust_id_outbound', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('use_ptime', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('use_avpf', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('media_encryption', Enum('no', 'sdes', 'dtls')),
-    Column('inband_progress', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('call_group', String(40)),
-    Column('pickup_group', String(40)),
-    Column('named_call_group', String(40)),
-    Column('named_pickup_group', String(40)),
-    Column('device_state_busy_at', Integer),
-    Column('fax_detect', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('t38_udptl', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('t38_udptl_ec', Enum('none', 'fec', 'redundancy')),
-    Column('t38_udptl_maxdatagram', Integer),
-    Column('t38_udptl_nat', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('t38_udptl_ipv6', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('tone_zone', String(40)),
-    Column('language', String(40)),
-    Column('one_touch_recording', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('record_on_feature', String(40)),
-    Column('record_off_feature', String(40)),
-    Column('rtp_engine', String(40)),
-    Column('allow_transfer', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('allow_subscribe', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('sdp_owner', String(40)),
-    Column('sdp_session', String(40)),
-    Column('tos_audio', String(10)),
-    Column('tos_video', String(10)),
-    Column('sub_min_expiry', Integer),
-    Column('from_domain', String(40)),
-    Column('from_user', String(40)),
-    Column('mwi_from_user', String(40)),
-    Column('dtls_verify', String(40)),
-    Column('dtls_rekey', String(40)),
-    Column('dtls_cert_file', String(200)),
-    Column('dtls_private_key', String(200)),
-    Column('dtls_cipher', String(200)),
-    Column('dtls_ca_file', String(200)),
-    Column('dtls_ca_path', String(200)),
-    Column('dtls_setup', Enum('active', 'passive', 'actpass')),
-    Column('srtp_tag_32', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('media_address', String(40)),
-    Column('redirect_method', Enum('user', 'uri_core', 'uri_pjsip')),
-    Column('set_var', Text),
-    Column('cos_audio', Integer),
-    Column('cos_video', Integer),
-    Column('message_context', String(40)),
-    Column('force_avp', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('media_use_received_transport', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('accountcode', String(80)),
-    Column('user_eq_phone', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('moh_passthrough', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('media_encryption_optimistic', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('rpid_immediate', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('g726_non_standard', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('rtp_keepalive', Integer),
-    Column('rtp_timeout', Integer),
-    Column('rtp_timeout_hold', Integer),
-    Column('bind_rtp_to_media_address', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('voicemail_extension', String(40)),
-    Column('mwi_subscribe_replaces_unsolicited', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('deny', String(95)),
-    Column('permit', String(95)),
-    Column('acl', String(40)),
-    Column('contact_deny', String(95)),
-    Column('contact_permit', String(95)),
-    Column('contact_acl', String(40)),
-    Column('subscribe_context', String(40)),
-    Column('fax_detect_timeout', Integer),
-    Column('contact_user', String(80)),
-    Column('preferred_codec_only', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('asymmetric_rtp_codec', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('rtcp_mux', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('allow_overlap', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('refer_blind_progress', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('notify_early_inuse_ringing', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('max_audio_streams', Integer),
-    Column('max_video_streams', Integer),
-    Column('webrtc', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('dtls_fingerprint', Enum('SHA-1', 'SHA-256')),
-    Column('incoming_mwi_mailbox', String(40)),
-    Column('bundle', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('dtls_auto_generate_cert', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('follow_early_media_fork', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('accept_multiple_sdp_answers', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('suppress_q850_reason_headers', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('trust_connected_line', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('send_connected_line', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('ignore_183_without_sdp', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('codec_prefs_incoming_offer', String(128)),
-    Column('codec_prefs_outgoing_offer', String(128)),
-    Column('codec_prefs_incoming_answer', String(128)),
-    Column('codec_prefs_outgoing_answer', String(128)),
-    Column('stir_shaken', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('send_history_info', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('allow_unauthenticated_options', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('t38_bind_udptl_to_media_address', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('geoloc_incoming_call_profile', String(80)),
-    Column('geoloc_outgoing_call_profile', String(80)),
-    Column('incoming_call_offer_pref', Enum('local', 'local_first', 'remote', 'remote_first')),
-    Column('outgoing_call_offer_pref', Enum('local', 'local_merge', 'local_first', 'remote', 'remote_merge', 'remote_first')),
-    Column('stir_shaken_profile', String(80)),
-    Column('security_negotiation', Enum('no', 'mediasec')),
-    Column('security_mechanisms', String(512)),
-    Column('send_aoc', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Column('overlap_context', String(80)),
-    Column('tenantid', String(80)),
-    Column('suppress_moh_on_sendonly', Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes')),
-    Index('id', 'id', unique=True),
-    Index('ps_endpoints_id', 'id')
-)
+class Endpoints(Base):
+    __tablename__ = 'ps_endpoints'
+
+    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    transport: Mapped[Optional[str]] = mapped_column(String(40))
+    aors: Mapped[Optional[str]] = mapped_column(String(2048))
+    auth: Mapped[Optional[str]] = mapped_column(String(255))
+    context: Mapped[Optional[str]] = mapped_column(String(40))
+    disallow: Mapped[Optional[str]] = mapped_column(String(200))
+    allow: Mapped[Optional[str]] = mapped_column(String(200))
+    direct_media = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    connected_line_method = mapped_column(Enum('invite', 'reinvite', 'update'))
+    direct_media_method = mapped_column(Enum('invite', 'reinvite', 'update'))
+    direct_media_glare_mitigation = mapped_column(Enum('none', 'outgoing', 'incoming'))
+    disable_direct_media_on_nat = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    dtmf_mode = mapped_column(Enum('rfc4733', 'inband', 'info', 'auto', 'auto_info'))
+    external_media_address: Mapped[Optional[str]] = mapped_column(String(40))
+    force_rport = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    ice_support = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    identify_by: Mapped[Optional[str]] = mapped_column(String(80))
+    mailboxes: Mapped[Optional[str]] = mapped_column(String(40))
+    moh_suggest: Mapped[Optional[str]] = mapped_column(String(40))
+    outbound_auth: Mapped[Optional[str]] = mapped_column(String(255))
+    outbound_proxy: Mapped[Optional[str]] = mapped_column(String(255))
+    rewrite_contact = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    rtp_ipv6 = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    rtp_symmetric = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    send_diversion = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    send_pai = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    send_rpid = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    timers_min_se: Mapped[Optional[int]] = mapped_column(Integer)
+    timers = mapped_column(Enum('forced', 'no', 'required', 'yes'))
+    timers_sess_expires: Mapped[Optional[int]] = mapped_column(Integer)
+    callerid: Mapped[Optional[str]] = mapped_column(String(40))
+    callerid_privacy = mapped_column(
+        Enum('allowed_not_screened', 'allowed_passed_screened', 'allowed_failed_screened', 'allowed',
+             'prohib_not_screened', 'prohib_passed_screened', 'prohib_failed_screened', 'prohib', 'unavailable'))
+    callerid_tag: Mapped[Optional[str]] = mapped_column(String(40))
+    rel_100 = mapped_column(Enum('no', 'required', 'peer_supported', 'yes'), key='100rel')
+    aggregate_mwi = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    trust_id_inbound = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    trust_id_outbound = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    use_ptime = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    use_avpf = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    media_encryption = mapped_column(Enum('no', 'sdes', 'dtls'))
+    inband_progress = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    call_group: Mapped[Optional[str]] = mapped_column(String(40))
+    pickup_group: Mapped[Optional[str]] = mapped_column(String(40))
+    named_call_group: Mapped[Optional[str]] = mapped_column(String(40))
+    named_pickup_group: Mapped[Optional[str]] = mapped_column(String(40))
+    device_state_busy_at: Mapped[Optional[int]] = mapped_column(Integer)
+    fax_detect = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    t38_udptl = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    t38_udptl_ec = mapped_column(Enum('none', 'fec', 'redundancy'))
+    t38_udptl_maxdatagram: Mapped[Optional[int]] = mapped_column(Integer)
+    t38_udptl_nat = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    t38_udptl_ipv6 = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    tone_zone: Mapped[Optional[str]] = mapped_column(String(40))
+    language: Mapped[Optional[str]] = mapped_column(String(40))
+    one_touch_recording = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    record_on_feature: Mapped[Optional[str]] = mapped_column(String(40))
+    record_off_feature: Mapped[Optional[str]] = mapped_column(String(40))
+    rtp_engine: Mapped[Optional[str]] = mapped_column(String(40))
+    allow_transfer = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    allow_subscribe = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    sdp_owner: Mapped[Optional[str]] = mapped_column(String(40))
+    sdp_session: Mapped[Optional[str]] = mapped_column(String(40))
+    tos_audio: Mapped[Optional[str]] = mapped_column(String(10))
+    tos_video: Mapped[Optional[str]] = mapped_column(String(10))
+    sub_min_expiry: Mapped[Optional[int]] = mapped_column(Integer)
+    from_domain: Mapped[Optional[str]] = mapped_column(String(40))
+    from_user: Mapped[Optional[str]] = mapped_column(String(40))
+    mwi_from_user: Mapped[Optional[str]] = mapped_column(String(40))
+    dtls_verify: Mapped[Optional[str]] = mapped_column(String(40))
+    dtls_rekey: Mapped[Optional[str]] = mapped_column(String(40))
+    dtls_cert_file: Mapped[Optional[str]] = mapped_column(String(200))
+    dtls_private_key: Mapped[Optional[str]] = mapped_column(String(200))
+    dtls_cipher: Mapped[Optional[str]] = mapped_column(String(200))
+    dtls_ca_file: Mapped[Optional[str]] = mapped_column(String(200))
+    dtls_ca_path: Mapped[Optional[str]] = mapped_column(String(200))
+    dtls_setup = mapped_column(Enum('active', 'passive', 'actpass'))
+    srtp_tag_32 = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    media_address: Mapped[Optional[str]] = mapped_column(String(40))
+    redirect_method = mapped_column(Enum('user', 'uri_core', 'uri_pjsip'))
+    set_var: Mapped[Optional[str]] = mapped_column(Text)
+    cos_audio: Mapped[Optional[int]] = mapped_column(Integer)
+    cos_video: Mapped[Optional[int]] = mapped_column(Integer)
+    message_context: Mapped[Optional[str]] = mapped_column(String(40))
+    force_avp = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    media_use_received_transport = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    accountcode: Mapped[Optional[str]] = mapped_column(String(80))
+    user_eq_phone = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    moh_passthrough = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    media_encryption_optimistic = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    rpid_immediate = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    g726_non_standard = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    rtp_keepalive: Mapped[Optional[int]] = mapped_column(Integer)
+    rtp_timeout: Mapped[Optional[int]] = mapped_column(Integer)
+    rtp_timeout_hold: Mapped[Optional[int]] = mapped_column(Integer)
+    bind_rtp_to_media_address = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    voicemail_extension: Mapped[Optional[str]] = mapped_column(String(40))
+    mwi_subscribe_replaces_unsolicited = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    deny: Mapped[Optional[str]] = mapped_column(String(95))
+    permit: Mapped[Optional[str]] = mapped_column(String(95))
+    acl: Mapped[Optional[str]] = mapped_column(String(40))
+    contact_deny: Mapped[Optional[str]] = mapped_column(String(95))
+    contact_permit: Mapped[Optional[str]] = mapped_column(String(95))
+    contact_acl: Mapped[Optional[str]] = mapped_column(String(40))
+    subscribe_context: Mapped[Optional[str]] = mapped_column(String(40))
+    fax_detect_timeout: Mapped[Optional[int]] = mapped_column(Integer)
+    contact_user: Mapped[Optional[str]] = mapped_column(String(80))
+    preferred_codec_only = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    asymmetric_rtp_codec = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    rtcp_mux = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    allow_overlap = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    refer_blind_progress = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    notify_early_inuse_ringing = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    max_audio_streams: Mapped[Optional[int]] = mapped_column(Integer)
+    max_video_streams: Mapped[Optional[int]] = mapped_column(Integer)
+    webrtc = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    dtls_fingerprint = mapped_column(Enum('SHA-1', 'SHA-256'))
+    incoming_mwi_mailbox = mapped_column(String(40))
+    bundle = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    dtls_auto_generate_cert = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    follow_early_media_fork = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    accept_multiple_sdp_answers = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    suppress_q850_reason_headers = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    trust_connected_line = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    send_connected_line = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    ignore_183_without_sdp = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    codec_prefs_incoming_offer: Mapped[Optional[str]] = mapped_column(String(128))
+    codec_prefs_outgoing_offer: Mapped[Optional[str]] = mapped_column(String(128))
+    codec_prefs_incoming_answer: Mapped[Optional[str]] = mapped_column(String(128))
+    codec_prefs_outgoing_answer: Mapped[Optional[str]] = mapped_column(String(128))
+    stir_shaken = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    send_history_info = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    allow_unauthenticated_options = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    t38_bind_udptl_to_media_address = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    geoloc_incoming_call_profile: Mapped[Optional[str]] = mapped_column(String(80))
+    geoloc_outgoing_call_profile: Mapped[Optional[str]] = mapped_column(String(80))
+    incoming_call_offer_pref = mapped_column(Enum('local', 'local_first', 'remote', 'remote_first'))
+    outgoing_call_offer_pref = mapped_column(
+        Enum('local', 'local_merge', 'local_first', 'remote', 'remote_merge', 'remote_first'))
+    stir_shaken_profile: Mapped[Optional[str]] = mapped_column(String(80))
+    security_negotiation = mapped_column(Enum('no', 'mediasec'))
+    security_mechanisms: Mapped[Optional[str]] = mapped_column(String(512))
+    send_aoc = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    overlap_context: Mapped[Optional[str]] = mapped_column(String(80))
+    tenantid: Mapped[Optional[str]] = mapped_column(String(80))
+    suppress_moh_on_sendonly = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+
+    __table_args__ = (
+        Index('id', 'id', unique=True),
+        Index('ps_endpoints_id', 'id')
+    )
 
 
 t_ps_globals = Table(
@@ -417,7 +438,6 @@ t_ps_globals = Table(
     Index('ps_globals_id', 'id')
 )
 
-
 t_ps_inbound_publications = Table(
     'ps_inbound_publications', Base.metadata,
     Column('id', String(255), nullable=False),
@@ -427,7 +447,6 @@ t_ps_inbound_publications = Table(
     Index('id', 'id', unique=True),
     Index('ps_inbound_publications_id', 'id')
 )
-
 
 t_ps_outbound_publishes = Table(
     'ps_outbound_publishes', Base.metadata,
@@ -448,7 +467,6 @@ t_ps_outbound_publishes = Table(
     Index('id', 'id', unique=True),
     Index('ps_outbound_publishes_id', 'id')
 )
-
 
 t_ps_registrations = Table(
     'ps_registrations', Base.metadata,
@@ -478,7 +496,6 @@ t_ps_registrations = Table(
     Index('ps_registrations_id', 'id')
 )
 
-
 t_ps_resource_list = Table(
     'ps_resource_list', Base.metadata,
     Column('id', String(40), nullable=False),
@@ -490,7 +507,6 @@ t_ps_resource_list = Table(
     Index('id', 'id', unique=True),
     Index('ps_resource_list_id', 'id')
 )
-
 
 t_ps_subscription_persistence = Table(
     'ps_subscription_persistence', Base.metadata,
@@ -512,7 +528,6 @@ t_ps_subscription_persistence = Table(
     Index('ps_subscription_persistence_id', 'id')
 )
 
-
 t_ps_systems = Table(
     'ps_systems', Base.metadata,
     Column('id', String(40), nullable=False),
@@ -531,7 +546,6 @@ t_ps_systems = Table(
     Index('ps_systems_id', 'id')
 )
 
-
 t_ps_transports = Table(
     'ps_transports', Base.metadata,
     Column('id', String(40), nullable=False),
@@ -544,7 +558,8 @@ t_ps_transports = Table(
     Column('external_media_address', String(40)),
     Column('external_signaling_address', String(40)),
     Column('external_signaling_port', Integer),
-    Column('method', Enum('default', 'unspecified', 'tlsv1', 'tlsv1_1', 'tlsv1_2', 'tlsv1_3', 'sslv2', 'sslv23', 'sslv3')),
+    Column('method',
+           Enum('default', 'unspecified', 'tlsv1', 'tlsv1_1', 'tlsv1_2', 'tlsv1_3', 'sslv2', 'sslv23', 'sslv3')),
     Column('local_net', String(40)),
     Column('password', String(40)),
     Column('priv_key_file', String(200)),
@@ -642,7 +657,8 @@ class Queues(Base):
     autopauseunavail: Mapped[Optional[str]] = mapped_column(Enum('yes', 'no'))
     maxlen: Mapped[Optional[int]] = mapped_column(Integer)
     servicelevel: Mapped[Optional[int]] = mapped_column(Integer)
-    strategy: Mapped[Optional[str]] = mapped_column(Enum('ringall', 'leastrecent', 'fewestcalls', 'random', 'rrmemory', 'linear', 'wrandom', 'rrordered'))
+    strategy: Mapped[Optional[str]] = mapped_column(
+        Enum('ringall', 'leastrecent', 'fewestcalls', 'random', 'rrmemory', 'linear', 'wrandom', 'rrordered'))
     joinempty: Mapped[Optional[str]] = mapped_column(String(128))
     leavewhenempty: Mapped[Optional[str]] = mapped_column(String(128))
     reportholdtime: Mapped[Optional[str]] = mapped_column(Enum('yes', 'no'))
@@ -651,7 +667,8 @@ class Queues(Base):
     timeoutrestart: Mapped[Optional[str]] = mapped_column(Enum('yes', 'no'))
     defaultrule: Mapped[Optional[str]] = mapped_column(String(128))
     timeoutpriority: Mapped[Optional[str]] = mapped_column(String(128))
-    log_restricted_caller_id: Mapped[Optional[str]] = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
+    log_restricted_caller_id: Mapped[Optional[str]] = mapped_column(
+        Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
 
 
 class Sippeers(Base):
@@ -737,7 +754,9 @@ class Sippeers(Base):
     fullname: Mapped[Optional[str]] = mapped_column(String(40))
     trunkname: Mapped[Optional[str]] = mapped_column(String(40))
     cid_number: Mapped[Optional[str]] = mapped_column(String(40))
-    callingpres: Mapped[Optional[str]] = mapped_column(Enum('allowed_not_screened', 'allowed_passed_screen', 'allowed_failed_screen', 'allowed', 'prohib_not_screened', 'prohib_passed_screen', 'prohib_failed_screen', 'prohib'))
+    callingpres: Mapped[Optional[str]] = mapped_column(
+        Enum('allowed_not_screened', 'allowed_passed_screen', 'allowed_failed_screen', 'allowed', 'prohib_not_screened',
+             'prohib_passed_screen', 'prohib_failed_screen', 'prohib'))
     mohinterpret: Mapped[Optional[str]] = mapped_column(String(40))
     mohsuggest: Mapped[Optional[str]] = mapped_column(String(40))
     parkinglot: Mapped[Optional[str]] = mapped_column(String(40))

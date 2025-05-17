@@ -20,5 +20,5 @@ def generate_models(import_in: str):
 
 
 if __name__ == '__main__':
-    import_in = "app/asterisk/models.py"
+    import_in = "app/asterisk/models_asterisk.py"
     generate_models(import_in)
