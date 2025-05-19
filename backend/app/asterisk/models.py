@@ -147,7 +147,7 @@ class Aors(Base):
         Index('ps_aors_qualifyfreq_contact', 'qualify_frequency', 'contact')
     )
 
-    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
     contact: Mapped[Optional[str]] = mapped_column(String(255))
     default_expiration: Mapped[Optional[int]]
     mailboxes: Mapped[Optional[str]] = mapped_column(String(80))
@@ -173,7 +173,7 @@ class Auths(Base):
         Index('ps_auths_id', 'id')
     )
 
-    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
     auth_type = mapped_column(Enum('md5', 'userpass', 'google_oauth'))
     nonce_lifetime: Mapped[Optional[int]]
     md5_cred: Mapped[Optional[str]] = mapped_column(String(40))
@@ -249,7 +249,7 @@ t_ps_endpoint_id_ips = Table(
 class Endpoints(Base):
     __tablename__ = 'ps_endpoints'
 
-    id: Mapped[str] = mapped_column(String(255), nullable=False)
+    id: Mapped[str] = mapped_column(String(255), primary_key=True, nullable=False)
     transport: Mapped[Optional[str]] = mapped_column(String(40))
     aors: Mapped[Optional[str]] = mapped_column(String(2048))
     auth: Mapped[Optional[str]] = mapped_column(String(255))
@@ -284,7 +284,7 @@ class Endpoints(Base):
         Enum('allowed_not_screened', 'allowed_passed_screened', 'allowed_failed_screened', 'allowed',
              'prohib_not_screened', 'prohib_passed_screened', 'prohib_failed_screened', 'prohib', 'unavailable'))
     callerid_tag: Mapped[Optional[str]] = mapped_column(String(40))
-    rel_100 = mapped_column(Enum('no', 'required', 'peer_supported', 'yes'), key='100rel')
+    rel_100 = mapped_column(Enum('no', 'required', 'peer_supported', 'yes'), name='100rel')
     aggregate_mwi = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
     trust_id_inbound = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
     trust_id_outbound = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
