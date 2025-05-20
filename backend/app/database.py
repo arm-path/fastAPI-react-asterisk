@@ -1,6 +1,12 @@
-from app.settings import settings
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker
+from sqlalchemy.orm import DeclarativeBase
 
-engine = create_async_engine(settings.get_database_url_async, echo=True)
+from app.settings import settings
+
+engine = create_async_engine(settings.database.url, echo=True)
 
 session = async_sessionmaker(engine, expire_on_commit=False, autoflush=False)
+
+
+class Base(DeclarativeBase):
+    pass

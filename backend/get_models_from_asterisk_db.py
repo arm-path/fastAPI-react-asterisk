@@ -3,7 +3,7 @@ from app.settings import settings
 
 
 def generate_models(import_in: str):
-    connection_string = settings.get_database_url_sync
+    connection_string = settings.database.url_sync
 
     command = [
         "sqlacodegen",

@@ -15,11 +15,9 @@ from sqlalchemy import (BigInteger,
                         Table,
                         Text)
 from sqlalchemy.dialects.mysql import TINYINT
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-
-class Base(DeclarativeBase):
-    pass
+from app.database import Base
 
 
 class AlembicVersionConfig(Base):
@@ -160,7 +158,7 @@ class Aors(Base):
     outbound_proxy: Mapped[Optional[str]] = mapped_column(String(255))
     support_path = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
     qualify_timeout: Mapped[Optional[float]]
-    voicemail_extension: Mapped[str] = mapped_column(String(40))
+    voicemail_extension: Mapped[Optional[str]] = mapped_column(String(40))
     remove_unavailable = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
     qualify_2xx_only = mapped_column(Enum('0', '1', 'off', 'on', 'false', 'true', 'no', 'yes'))
 

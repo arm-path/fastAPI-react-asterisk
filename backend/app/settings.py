@@ -1,22 +1,31 @@
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
+class BaseSettingsConfig(BaseSettings):
+    model_config = SettingsConfigDict(env_file='.env', env_file_encoding='utf-8', extra='ignore')
+
+
+class DatabaseSettings(BaseSettingsConfig):
+    HOST: str
+    PORT: int
+    USER: str
+    PASSWORD: str
+    DB: str
+
+    @property
+    def url(self):
+        return f'mysql+aiomysql://{self.USER}:{self.PASSWORD}@{self.HOST}:{self.PORT}/{self.DB}'
+
+    @property
+    def url_sync(self):
+        return f'mysql+pymysql://{self.USER}:{self.PASSWORD}@{self.HOST}:{self.PORT}/{self.DB}'
+
+    model_config = SettingsConfigDict(env_prefix='MYSQL_')
+
+
 class Settings(BaseSettings):
-    DATABASE_HOST: str
-    DATABASE_PORT: int
-    DATABASE_USER: str
-    DATABASE_PASSWORD: str
-    DATABASE_NAME: str
-
-    @property
-    def get_database_url_async(self):
-        return f'mysql+aiomysql://{self.DATABASE_USER}:{self.DATABASE_PASSWORD}@{self.DATABASE_HOST}:{self.DATABASE_PORT}/{self.DATABASE_NAME}'
-
-    @property
-    def get_database_url_sync(self):
-        return f'mysql+pymysql://{self.DATABASE_USER}:{self.DATABASE_PASSWORD}@{self.DATABASE_HOST}:{self.DATABASE_PORT}/{self.DATABASE_NAME}'
-
-    model_config = SettingsConfigDict(env_file='.env')
+    database: DatabaseSettings = Field(default_factory=DatabaseSettings)
 
 
 settings = Settings()
