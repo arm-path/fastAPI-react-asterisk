@@ -1,5 +1,15 @@
 from fastapi import HTTPException, status
 
+GeneralIntegrityErrorException = lambda detail: HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': 'General integrity error.', 'detail': detail}
+)
+
+GeneralDatabaseErrorException = lambda detail: HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': 'General database error.', 'detail': detail}
+)
+
 DuplicationErrorException = lambda msg: HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail={'msg': msg}
@@ -9,3 +19,15 @@ ValueErrorException = lambda msg: HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail={'msg': msg}
 )
+
+ObjectNotFoundException = lambda msg: HTTPException(
+    status_code=status.HTTP_404_NOT_FOUND,
+    detail={'msg': msg}
+)
+
+ErNOReferenceRowException = lambda msg: HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': msg}
+)
+
+DoesNotFKErrorException = ErNOReferenceRowException
