@@ -10,8 +10,13 @@ router = APIRouter(
 
 
 @router.get('/list/')
-async def list_group():
-    return await GroupService.list()
+async def list_group(search: str | None = None):
+    return await GroupService.list(search_string=search)
+
+
+@router.get('/detail/{group_id}')
+async def detail_group(group_id: int):
+    return await GroupService.list(group_id=group_id)
 
 
 @router.post('/create/')

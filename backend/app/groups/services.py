@@ -14,12 +14,54 @@ from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, DetailGroup
 
 class GroupService:
     @classmethod
-    async def list(cls):
+    async def list(cls, group_id: int | None = None, search_string: str | None = None):
         async with session() as conn:
-            query = select(Group).where(Group.group_id == None)
-            groups = await conn.execute(query)
-            groups = groups.scalars().all()
-            return groups
+            if group_id:
+                query = select(Group).where(Group.id == group_id)
+            elif search_string:
+                query = select(Group).where(Group.title.contains(search_string))
+            else:
+                query = select(Group).where(Group.group_id == None)
+
+            initial_groups = await conn.execute(query)
+            initial_groups = initial_groups.scalars().all()
+
+            if search_string:
+                list_groups = []
+                print(initial_groups)
+                for group in initial_groups:
+                    parent_group = group
+                    structure = None
+                    while parent_group.group_id:
+                        if structure is None:
+                            structure = [{'id': parent_group.id, 'title': parent_group.title, }]
+
+                        parent = await conn.execute(select(Group).where(Group.id == parent_group.group_id))
+                        parent = parent.scalars().one_or_none()
+
+                        full_structure = {
+                            'id': parent.id,
+                            'title': parent.title,
+                            'groups': structure
+                        }
+
+                        structure = full_structure
+                        parent_group = parent
+                    list_groups.append(structure)
+                return list_groups
+            else:
+                async def build_structure(group):
+                    sub_groups = await conn.execute(select(Group).where(Group.group_id == group.id))
+                    sub_groups = sub_groups.scalars().all()
+                    return {
+                        'id': group.id,
+                        'title': group.title,
+                        'groups': [await build_structure(sub_group) for sub_group in sub_groups]
+                    }
+
+                list_groups = [await build_structure(group) for group in initial_groups]
+
+            return list_groups
 
     @classmethod
     async def create(cls, data: CreateGroupSchema) -> DetailGroupSchema:
