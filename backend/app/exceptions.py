@@ -30,4 +30,9 @@ ErNOReferenceRowException = lambda msg: HTTPException(
     detail={'msg': msg}
 )
 
+ErrorChangingReservedDataException = lambda msg: HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': msg}
+)
+
 DoesNotFKErrorException = ErNOReferenceRowException
