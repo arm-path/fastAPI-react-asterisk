@@ -14,3 +14,10 @@ def phone_validator(phone: str):
     if len(phone) == 11 and (phone[0] == '8' or phone[0] == '7') and phone.isnumeric():
         return True
     return False
+
+
+def password_validator(password: str):
+    pattern = r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$'
+    if re.match(pattern, password) is not None:
+        return True
+    return False

@@ -24,8 +24,28 @@ class DatabaseSettings(BaseSettingsConfig):
     model_config = SettingsConfigDict(env_prefix='MYSQL_')
 
 
+class UserSettings(BaseSettingsConfig):
+    REGISTRATION_KEY: str
+    REGISTRATION_ALGORITHM: str
+    REGISTRATION_TOKEN_EXPIRE_MINUTES: str
+    REGISTRATION_CONFIRMATION_URL: str
+
+    model_config = SettingsConfigDict(env_prefix='USER_')
+
+
+class MailSettings(BaseSettingsConfig):
+    HOST: str
+    PORT: int
+    USERNAME: str
+    PASSWORD: str
+
+    model_config = SettingsConfigDict(env_prefix='EMAIL_')
+
+
 class Settings(BaseSettings):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
+    user: UserSettings = Field(default_factory=UserSettings)
+    email: MailSettings = Field(default_factory=MailSettings)
 
 
 settings = Settings()

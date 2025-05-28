@@ -6,9 +6,18 @@ from app.exceptions import (ErNOReferenceRowException,
                             GeneralIntegrityErrorException,
                             GeneralDatabaseErrorException,
                             ObjectNotFoundException,
-                            ErrorChangingReservedDataException)
+                            ErrorChangingReservedDataException, UserRegistrationErrorException)
+from app.mail.services import send_mail
+from app.mail.templates import confirmation_registration
+from app.security import create_access_token, check_access_token, get_password_hash
+from app.settings import settings
 from app.users.models import User
-from app.users.schemas import CreateUserSchema, DetailUserSchema, UpdateUserSchema
+from app.users.schemas import (CreateUserSchema,
+                               DetailUserSchema,
+                               UpdateUserSchema,
+                               RegistrationUserSchema,
+                               RegistrationPasswordSchema)
+from app.validators import email_validator
 
 
 class UserService:
@@ -73,3 +82,50 @@ class UserService:
             await conn.commit()
 
             return user
+
+    @classmethod
+    async def registration(cls, data: RegistrationUserSchema):
+        is_email = False
+        if email_validator(data.email):
+            is_email = True
+            query = select(User).where(User.email == data.email)
+        else:
+            is_email = False
+            query = select(User).where(User.phone == data.email)
+        async with session() as conn:
+            user = await conn.execute(query)
+            user = user.scalars().one_or_none()
+            if not user:
+                print('The user was not found according to the provided registration data.', data.email)  # TODO: Log.
+                raise UserRegistrationErrorException
+            if user.is_active:
+                print('The user has already registered.', data.email)  # TODO: Log.
+                raise UserRegistrationErrorException
+            if is_email:
+                token = create_access_token(data={'user': user.id},
+                                            secret_key=settings.user.REGISTRATION_KEY,
+                                            algorithm=settings.user.REGISTRATION_ALGORITHM,
+                                            expires_delta=settings.user.REGISTRATION_TOKEN_EXPIRE_MINUTES)
+                template = confirmation_registration(user.email, token)
+                send_mail(template)  # TODO: Celery, redis.
+
+    @classmethod
+    async def activation_user(cls, token: str, data: RegistrationPasswordSchema):
+        user_id = check_access_token(token=token,
+                                     pyload_key='user',
+                                     secret_key=settings.user.REGISTRATION_KEY,
+                                     algorithm=settings.user.REGISTRATION_ALGORITHM)
+        async with session() as conn:
+            user = await conn.execute(select(User).where(User.id == user_id))
+            user = user.scalars().one_or_none()
+            if not user:
+                print('User activation failed, could not find user from token, user id:', user_id)  # TODO: Log.
+                raise UserRegistrationErrorException
+            if user.is_active:
+                print('The user is already registered, user id:', user_id)
+                raise UserRegistrationErrorException
+            # TODO: Создание pjsip.
+            hashed_password = get_password_hash(data.password1)
+            stmt = update(User).where(User.id == user_id).values(is_active=True, password=hashed_password)
+            await conn.execute(stmt)
+            await conn.commit()

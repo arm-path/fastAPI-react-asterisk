@@ -2,7 +2,7 @@ from typing import Self
 
 from pydantic import BaseModel, field_validator, model_validator
 
-from app.validators import email_validator, phone_validator
+from app.validators import email_validator, phone_validator, password_validator
 
 
 class CreateUserSchema(BaseModel):
@@ -57,3 +57,34 @@ class DetailUserSchema(BaseModel):
     group_id: int
     sip: str | None = None
     is_active: bool
+
+
+class RegistrationUserSchema(BaseModel):
+    email: str
+
+    @model_validator(mode='after')
+    def check_registration_data(self) -> Self:
+        if email_validator(self.email) or phone_validator(self.email):
+            return self
+        raise ValueError('To register, please provide a valid email or valid phone number.')
+
+
+class RegistrationPasswordSchema(BaseModel):
+    password1: str
+    password2: str
+
+    # @field_validator('password1') #TODO: Убрать комментарии в продакшн.
+    # @classmethod
+    # def validate_password(cls, value):
+    #     if password_validator(value):
+    #         return value
+    #     raise ValueError(
+    #         'Password complexity, presence of characters in both registers, '
+    #         'numbers, special characters and a minimum length of 8 characters.'
+    #     )
+
+    @model_validator(mode='after')
+    def check_password(self) -> Self:
+        if self.password1 == self.password2:
+            return self
+        raise ValueError('The passwords do not match.')

@@ -1,6 +1,11 @@
 from fastapi import APIRouter
+from watchfiles import awatch
 
-from app.users.schemas import CreateUserSchema, DetailUserSchema, UpdateUserSchema
+from app.users.schemas import (CreateUserSchema,
+                               DetailUserSchema,
+                               UpdateUserSchema,
+                               RegistrationUserSchema,
+                               RegistrationPasswordSchema)
 from app.users.services import UserService
 
 router = APIRouter(
@@ -22,3 +27,13 @@ async def update_user(user_id: int, data: UpdateUserSchema) -> DetailUserSchema:
 @router.delete('/delete/{user_id}')
 async def delete_user(user_id: int) -> DetailUserSchema:
     return await UserService.delete(user_id=user_id)
+
+
+@router.post('/registration/')
+async def registration_user(data: RegistrationUserSchema):
+    return await UserService.registration(data=data)
+
+
+@router.post('/activation/user/{access_token}/')
+async def activation_user(access_token: str, data: RegistrationPasswordSchema):
+    return await UserService.activation_user(token=access_token, data=data)
