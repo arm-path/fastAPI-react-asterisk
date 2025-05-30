@@ -1,6 +1,7 @@
 from sqlalchemy import insert, select, update, delete
 from sqlalchemy.exc import IntegrityError
 
+from app.asterisk.services import AsteriskService
 from app.database import session
 from app.exceptions import (ErNOReferenceRowException,
                             GeneralIntegrityErrorException,
@@ -124,8 +125,10 @@ class UserService:
             if user.is_active:
                 print('The user is already registered, user id:', user_id)
                 raise UserRegistrationErrorException
-            # TODO: Создание pjsip.
+            sip_number = await AsteriskService.create_sip_number(user.id)
             hashed_password = get_password_hash(data.password1)
-            stmt = update(User).where(User.id == user_id).values(is_active=True, password=hashed_password)
+            stmt = update(User).where(User.id == user_id).values(is_active=True,
+                                                                 password=hashed_password,
+                                                                 sip=str(sip_number))
             await conn.execute(stmt)
             await conn.commit()
