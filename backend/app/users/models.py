@@ -1,9 +1,12 @@
-from typing import Optional
+from typing import Optional, TYPE_CHECKING
 
 from sqlalchemy import String, ForeignKey, Boolean
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.groups.models import Group
 
 
 class User(Base):
@@ -18,6 +21,8 @@ class User(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'))
     sip: Mapped[Optional[str]] = mapped_column(ForeignKey('ps_endpoints.id'), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    group: Mapped['Group'] = relationship(back_populates='users')
 
     def __str__(self):
         return self.username

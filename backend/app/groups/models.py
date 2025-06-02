@@ -1,7 +1,12 @@
+from typing import TYPE_CHECKING, List
+
 from sqlalchemy import String, Integer, ForeignKey, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
+
+if TYPE_CHECKING:
+    from app.users.models import User
 
 
 class Group(Base):
@@ -19,8 +24,7 @@ class Group(Base):
     group_id: Mapped[int | None] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'), nullable=True)
 
     group = relationship('Group', remote_side=[id], backref='sub_groups')
+    users: Mapped[List['User']] = relationship(back_populates='group')
 
     def __str__(self):
         return self.title
-
-

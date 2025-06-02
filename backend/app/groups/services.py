@@ -1,6 +1,7 @@
 from slugify import slugify
 from sqlalchemy import insert, update, select, delete
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import selectinload
 
 from app.database import session
 from app.exceptions import (ObjectNotFoundException,
@@ -10,25 +11,37 @@ from app.exceptions import (ObjectNotFoundException,
                             GeneralIntegrityErrorException)
 from app.groups.models import Group
 from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, DetailGroupSchema
+from app.users.models import User
 
 
 class GroupService:
     @classmethod
     async def list(cls, group_id: int | None = None, search_string: str | None = None):
-        async with session() as conn:
+        async with (session() as conn):
             if group_id:
-                query = select(Group).where(Group.id == group_id)
+                query = (
+                    select(Group)
+                    .where(Group.id == group_id)
+                    .options(selectinload(Group.users).load_only(User.id, User.username))
+                )
             elif search_string:
-                query = select(Group).where(Group.title.contains(search_string))
+                query = (
+                    select(Group)
+                    .where(Group.title.contains(search_string))
+                    .options(selectinload(Group.users).load_only(User.id, User.username))
+                )
             else:
-                query = select(Group).where(Group.group_id == None)
+                query = (
+                    select(Group)
+                    .where(Group.group_id == None)
+                    .options(selectinload(Group.users).load_only(User.id, User.username))
+                )
 
             initial_groups = await conn.execute(query)
             initial_groups = initial_groups.scalars().all()
 
             if search_string:
                 list_groups = []
-                print(initial_groups)
                 for group in initial_groups:
                     parent_group = group
                     structure = None
@@ -42,7 +55,8 @@ class GroupService:
                         full_structure = {
                             'id': parent.id,
                             'title': parent.title,
-                            'groups': structure
+                            'groups': structure,
+                            'users': parent.users
                         }
 
                         structure = full_structure
@@ -51,11 +65,16 @@ class GroupService:
                 return list_groups
             else:
                 async def build_structure(group):
-                    sub_groups = await conn.execute(select(Group).where(Group.group_id == group.id))
+                    sub_groups = await conn.execute(
+                        select(Group)
+                        .where(Group.group_id == group.id)
+                        .options(selectinload(Group.users).load_only(User.id, User.username))
+                    )
                     sub_groups = sub_groups.scalars().all()
                     return {
                         'id': group.id,
                         'title': group.title,
+                        'users': group.users,
                         'groups': [await build_structure(sub_group) for sub_group in sub_groups]
                     }
 
