@@ -73,18 +73,32 @@ class RegistrationPasswordSchema(BaseModel):
     password1: str
     password2: str
 
-    # @field_validator('password1') #TODO: Убрать комментарии в продакшн.
-    # @classmethod
-    # def validate_password(cls, value):
-    #     if password_validator(value):
-    #         return value
-    #     raise ValueError(
-    #         'Password complexity, presence of characters in both registers, '
-    #         'numbers, special characters and a minimum length of 8 characters.'
-    #     )
+    @field_validator('password1')
+    @classmethod
+    def validate_password(cls, value):
+        if password_validator(value):
+            return value
+        raise ValueError(
+            'Password complexity, presence of characters in both registers, '
+            'numbers, special characters and a minimum length of 8 characters.'
+        )
 
     @model_validator(mode='after')
     def check_password(self) -> Self:
         if self.password1 == self.password2:
             return self
         raise ValueError('The passwords do not match.')
+
+
+class SimpleGroupSchema(BaseModel):
+    id: int
+    title: str
+
+
+class SimpleUserSchema(BaseModel):
+    id: int
+    username: str
+    email: str | None
+    phone: str | None
+    is_active: bool
+    group: SimpleGroupSchema

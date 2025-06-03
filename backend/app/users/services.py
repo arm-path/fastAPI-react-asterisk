@@ -1,5 +1,9 @@
+from typing import Literal
+
+from fastapi_pagination.ext.sqlalchemy import paginate
 from sqlalchemy import insert, select, update, delete
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import defer, selectinload
 
 from app.asterisk.services import AsteriskService
 from app.database import session
@@ -22,6 +26,40 @@ from app.validators import email_validator
 
 
 class UserService:
+
+    @classmethod
+    async def list(cls,
+                   username: str | None,
+                   email: str | None,
+                   phone: str | None,
+                   is_active: bool | None,
+                   group_id: int | None,
+                   ordering: Literal['id', 'username'] | None
+                   ):
+        async with session() as conn:
+            filters = []
+            if username:
+                filters.append(User.username.like(f'%{username}%'))
+            if email:
+                filters.append(User.email.like(f'%{email}%'))
+            if phone:
+                filters.append(User.phone.like(f'%{phone}%'))
+            if is_active:
+                filters.append(User.is_active == is_active)
+            if group_id:
+                filters.append(User.group_id == group_id)
+            if ordering == 'username':
+                ordering = User.username
+            else:
+                ordering = User.id
+            query = (
+                select(User)
+                .where(*filters)
+                .options(defer(User.password), selectinload(User.group)).order_by(ordering)
+            )
+            users = await paginate(conn, query)
+            return users
+
     @classmethod
     async def create(cls, data: CreateUserSchema) -> DetailUserSchema:
         async with session() as conn:

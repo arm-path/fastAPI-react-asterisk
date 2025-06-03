@@ -1,17 +1,31 @@
+from typing import Optional, Literal
+
 from fastapi import APIRouter
-from watchfiles import awatch
+from fastapi_pagination import Page
 
 from app.users.schemas import (CreateUserSchema,
                                DetailUserSchema,
                                UpdateUserSchema,
                                RegistrationUserSchema,
-                               RegistrationPasswordSchema)
+                               RegistrationPasswordSchema,
+                               SimpleUserSchema)
 from app.users.services import UserService
 
 router = APIRouter(
     prefix='/user',
     tags=['Users', ]
 )
+
+
+@router.get('/list/')
+async def list_user(username: Optional[str] = None,
+                    email: str | None = None,
+                    phone: str | None = None,
+                    is_active: bool | None = None,
+                    group_id: int | None = None,
+                    ordering: Literal['id', 'username'] | None = None
+                    ) -> Page[SimpleUserSchema]:
+    return await UserService.list(username, email, phone, is_active, group_id, ordering)
 
 
 @router.post('/create/')
