@@ -28,6 +28,11 @@ async def list_user(username: Optional[str] = None,
     return await UserService.list(username, email, phone, is_active, group_id, ordering)
 
 
+@router.get('/detail/{user_id}')
+async def detail_user(user_id: int):
+    return await UserService.detail(user_id)
+
+
 @router.post('/create/')
 async def create_user(data: CreateUserSchema) -> DetailUserSchema:
     return await UserService.create(data=data)

@@ -3,6 +3,7 @@ from typing import Literal
 from fastapi_pagination.ext.sqlalchemy import paginate
 from sqlalchemy import insert, select, update, delete
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, selectinload
 
 from app.asterisk.services import AsteriskService
@@ -12,6 +13,7 @@ from app.exceptions import (ErNOReferenceRowException,
                             GeneralDatabaseErrorException,
                             ObjectNotFoundException,
                             ErrorChangingReservedDataException, UserRegistrationErrorException)
+from app.groups import Group
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
 from app.security import create_access_token, check_access_token, get_password_hash
@@ -59,6 +61,59 @@ class UserService:
             )
             users = await paginate(conn, query)
             return users
+
+    @classmethod
+    async def detail(cls, user_id: int):
+        async with session() as conn:
+            user = await conn.execute(
+                select(User)
+                .where(User.id == user_id)
+                .options(defer(User.password), selectinload(User.group), selectinload(User.sip))
+            )
+            user = user.scalar_one_or_none()
+            if not user:
+                raise ObjectNotFoundException('User not found.')
+
+            structure_group = await cls.get_structure_group(conn, user)
+            user = {
+                'id': 4,
+                'username': user.username,
+                'email': user.email,
+                'phone': user.phone,
+                'description': user.description,
+                'sip': user.sip,
+                'is_active': user.is_active,
+                'group': structure_group
+            }
+
+            return user
+
+    @classmethod
+    async def get_structure_group(cls, conn: AsyncSession, user: User):
+        structure_group = {'id': user.group.id, 'title': user.group.title, 'parent': {}}
+        subgroup = structure_group
+        current_group_id = user.group.group_id
+
+        while current_group_id is not None:
+            model_group = await conn.execute(select(Group).where(Group.id == current_group_id))
+            model_group = model_group.scalars().one_or_none()
+
+            if model_group is None:
+                break
+
+            new_subgroup = {
+                'id': model_group.id,
+                'title': model_group.title,
+                'parent': None if model_group.group_id is None else {}
+            }
+
+            subgroup['parent'] = new_subgroup
+
+            current_group_id = model_group.group_id
+
+            subgroup = new_subgroup
+
+        return structure_group
 
     @classmethod
     async def create(cls, data: CreateUserSchema) -> DetailUserSchema:
