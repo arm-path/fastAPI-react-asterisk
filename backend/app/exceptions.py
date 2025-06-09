@@ -37,8 +37,13 @@ ErrorChangingReservedDataException = lambda msg: HTTPException(
 
 DoesNotFKErrorException = ErNOReferenceRowException
 
-
 UserRegistrationErrorException = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail={'msg': 'Failed to register, please contact the administrator.'}
+)
+
+NotRegisteredUserException = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': 'Not registered user.'}
+
 )

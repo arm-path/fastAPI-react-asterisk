@@ -6,13 +6,15 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, selectinload
 
+from app.asterisk.models import Auths
 from app.asterisk.services import AsteriskService
 from app.database import session
 from app.exceptions import (ErNOReferenceRowException,
                             GeneralIntegrityErrorException,
                             GeneralDatabaseErrorException,
                             ObjectNotFoundException,
-                            ErrorChangingReservedDataException, UserRegistrationErrorException)
+                            ErrorChangingReservedDataException, UserRegistrationErrorException,
+                            NotRegisteredUserException)
 from app.groups import Group
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
@@ -63,18 +65,28 @@ class UserService:
             return users
 
     @classmethod
-    async def detail(cls, user_id: int):
+    async def detail(cls, user_id: int, myself: bool = True):
         async with session() as conn:
             user = await conn.execute(
                 select(User)
                 .where(User.id == user_id)
-                .options(defer(User.password), selectinload(User.group), selectinload(User.sip))
+                .options(defer(User.password), selectinload(User.group))
             )
             user = user.scalar_one_or_none()
             if not user:
                 raise ObjectNotFoundException('User not found.')
 
+            if myself:
+                if not user.is_active:
+                    raise NotRegisteredUserException
+                sip_data = await conn.execute(
+                    select(Auths)
+                    .where(Auths.id == user.sip)
+                )
+                sip_data = sip_data.scalar_one_or_none()
+
             structure_group = await cls.get_structure_group(conn, user)
+
             user = {
                 'id': 4,
                 'username': user.username,
@@ -85,6 +97,13 @@ class UserService:
                 'is_active': user.is_active,
                 'group': structure_group
             }
+
+            if myself and sip_data:
+                user['sip'] = {
+                    'id': sip_data.id,
+                    'username': sip_data.username,
+                    'password': sip_data.password
+                }
 
             return user
 

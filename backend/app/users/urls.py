@@ -30,7 +30,12 @@ async def list_user(username: Optional[str] = None,
 
 @router.get('/detail/{user_id}')
 async def detail_user(user_id: int):
-    return await UserService.detail(user_id)
+    return await UserService.detail(user_id, False)
+
+
+@router.get('/myself-detail/')
+async def myself_user():
+    return await UserService.detail(4)
 
 
 @router.post('/create/')
