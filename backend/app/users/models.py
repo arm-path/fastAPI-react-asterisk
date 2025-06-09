@@ -20,6 +20,7 @@ class User(Base):
     description: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     group_id: Mapped[int] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'))
     sip: Mapped[Optional[str]] = mapped_column(ForeignKey('ps_endpoints.id'), nullable=True)
+    is_installer: Mapped[bool] = mapped_column(default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=False)
 
     group: Mapped['Group'] = relationship(back_populates='users')
