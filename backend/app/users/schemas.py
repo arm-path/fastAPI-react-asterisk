@@ -42,6 +42,8 @@ class CreateUserSchema(BaseModel):
 class UpdateUserSchema(CreateUserSchema):
     username: str | None = None
     group_id: int | None = None
+    description: str | None = None
+    is_installer: bool | None = None
 
     @model_validator(mode='after')
     def check_registration_data(self) -> Self:
@@ -102,3 +104,8 @@ class SimpleUserSchema(BaseModel):
     phone: str | None
     is_active: bool
     group: SimpleGroupSchema
+
+
+class TokenSchema(BaseModel):
+    access_token: str
+    token_type: str

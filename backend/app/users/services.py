@@ -1,5 +1,7 @@
-from typing import Literal
+from typing import Literal, Annotated
 
+from fastapi import Depends
+from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from fastapi_pagination.ext.sqlalchemy import paginate
 from sqlalchemy import insert, select, update, delete
 from sqlalchemy.exc import IntegrityError
@@ -13,19 +15,22 @@ from app.exceptions import (ErNOReferenceRowException,
                             GeneralIntegrityErrorException,
                             GeneralDatabaseErrorException,
                             ObjectNotFoundException,
-                            ErrorChangingReservedDataException, UserRegistrationErrorException,
-                            NotRegisteredUserException)
+                            ErrorChangingReservedDataException,
+                            UserRegistrationErrorException,
+                            NotRegisteredUserException,
+                            AccessDeniedException)
 from app.groups import Group
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
-from app.security import create_access_token, check_access_token, get_password_hash
+from app.security import create_access_token, check_access_token, get_password_hash, verify_password
 from app.settings import settings
 from app.users.models import User
 from app.users.schemas import (CreateUserSchema,
                                DetailUserSchema,
                                UpdateUserSchema,
                                RegistrationUserSchema,
-                               RegistrationPasswordSchema)
+                               RegistrationPasswordSchema,
+                               TokenSchema)
 from app.validators import email_validator
 
 
@@ -95,6 +100,7 @@ class UserService:
                 'description': user.description,
                 'sip': user.sip,
                 'is_active': user.is_active,
+                'is_installer': user.is_installer,
                 'group': structure_group
             }
 
@@ -223,6 +229,33 @@ class UserService:
                 send_mail(template)  # TODO: Celery, redis.
 
     @classmethod
+    async def authentication(cls, data: Annotated[OAuth2PasswordRequestForm, Depends()]):
+
+        async with session() as conn:
+            user = await conn.execute(
+                (
+                    select(User)
+                    .where(
+                        User.email == data.username if email_validator(data.username) else User.phone == data.username
+                    )
+                )
+            )
+            user = user.scalars().one_or_none()
+            if user is None:
+                raise ObjectNotFoundException('Login or password is incorrect.')
+            if not user.is_active:
+                raise ObjectNotFoundException('Login or password is incorrect.')
+            if not verify_password(data.password, user.password):
+                raise ObjectNotFoundException('Login or password is incorrect.')
+            data = {'user_id': user.id}
+            access_token = create_access_token(data,
+                                               settings.user.AUTHENTICATION_KEY,
+                                               settings.user.AUTHENTICATION_ALGORITHM,
+                                               settings.user.AUTHENTICATION_TOKEN_EXPIRE_MINUTES
+                                               )
+            return TokenSchema(access_token=access_token, token_type='bearer')
+
+    @classmethod
     async def activation_user(cls, token: str, data: RegistrationPasswordSchema):
         user_id = check_access_token(token=token,
                                      pyload_key='user',
@@ -244,3 +277,23 @@ class UserService:
                                                                  sip=str(sip_number))
             await conn.execute(stmt)
             await conn.commit()
+
+
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl='user/authentication/')
+
+
+async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+    user_id = check_access_token(
+        token=token,
+        pyload_key='user_id',
+        secret_key=settings.user.AUTHENTICATION_KEY,
+        algorithm=settings.user.AUTHENTICATION_ALGORITHM
+    )
+    user = await UserService.detail(user_id, myself=True)
+    return user
+
+
+async def get_installer_user(current_user: Annotated[get_current_user, Depends(get_current_user)]):
+    if not current_user.get('is_installer', None):
+        raise AccessDeniedException
+    return current_user

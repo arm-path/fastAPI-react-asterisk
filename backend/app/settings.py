@@ -27,8 +27,11 @@ class DatabaseSettings(BaseSettingsConfig):
 class UserSettings(BaseSettingsConfig):
     REGISTRATION_KEY: str
     REGISTRATION_ALGORITHM: str
-    REGISTRATION_TOKEN_EXPIRE_MINUTES: str
+    REGISTRATION_TOKEN_EXPIRE_MINUTES: int
     REGISTRATION_CONFIRMATION_URL: str
+    AUTHENTICATION_KEY: str
+    AUTHENTICATION_ALGORITHM: str
+    AUTHENTICATION_TOKEN_EXPIRE_MINUTES: int
 
     model_config = SettingsConfigDict(env_prefix='USER_')
 

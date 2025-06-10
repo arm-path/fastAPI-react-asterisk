@@ -45,5 +45,14 @@ UserRegistrationErrorException = HTTPException(
 NotRegisteredUserException = HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail={'msg': 'Not registered user.'}
+)
 
+UserNotAuthorizedException = HTTPException(
+    status_code=status.HTTP_401_UNAUTHORIZED,
+    detail={'msg': 'User is not authorized.'}
+)
+
+AccessDeniedException = HTTPException(
+    status_code=status.HTTP_403_FORBIDDEN,
+    detail={'msg': 'Access Denied.'}
 )
