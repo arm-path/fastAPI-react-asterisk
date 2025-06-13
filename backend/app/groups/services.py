@@ -1,44 +1,27 @@
-from slugify import slugify
-from sqlalchemy import insert, update, select, delete
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.database import session
-from app.exceptions import (ObjectNotFoundException,
-                            ErNOReferenceRowException,
-                            DuplicationErrorException,
-                            GeneralDatabaseErrorException,
-                            GeneralIntegrityErrorException)
+from app.exceptions import ObjectNotFoundException
 from app.groups.models import Group
 from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, DetailGroupSchema
+from app.services import BaseService
 from app.users.models import User
 
 
-class GroupService:
+class GroupService(BaseService):
     @classmethod
-    async def list(cls, group_id: int | None = None, search_string: str | None = None):
-        async with (session() as conn):
+    async def list_group(cls, group_id: int | None = None, search_string: str | None = None):
+        async with (session() as connection):
             if group_id:
-                query = (
-                    select(Group)
-                    .where(Group.id == group_id)
-                    .options(selectinload(Group.users).load_only(User.id, User.username))
-                )
+                conditions = [Group.id == group_id]
             elif search_string:
-                query = (
-                    select(Group)
-                    .where(Group.title.contains(search_string))
-                    .options(selectinload(Group.users).load_only(User.id, User.username))
-                )
+                conditions = [Group.title.contains(search_string)]
             else:
-                query = (
-                    select(Group)
-                    .where(Group.group_id == None)
-                    .options(selectinload(Group.users).load_only(User.id, User.username))
-                )
+                conditions = [Group.group_id == None]
 
-            initial_groups = await conn.execute(query)
-            initial_groups = initial_groups.scalars().all()
+            options = [selectinload(Group.users).load_only(User.id, User.username)]
+            initial_groups = await cls.list(connection, Group, conditions, options)
 
             if search_string:
                 list_groups = []
@@ -49,8 +32,8 @@ class GroupService:
                         if structure is None:
                             structure = [{'id': parent_group.id, 'title': parent_group.title, }]
 
-                        parent = await conn.execute(select(Group).where(Group.id == parent_group.group_id))
-                        parent = parent.scalars().one_or_none()
+                        conditions = [Group.id == parent_group.group_id]
+                        parent = await cls.detail(connection, Group, conditions)
 
                         full_structure = {
                             'id': parent.id,
@@ -65,12 +48,7 @@ class GroupService:
                 return list_groups
             else:
                 async def build_structure(group):
-                    sub_groups = await conn.execute(
-                        select(Group)
-                        .where(Group.group_id == group.id)
-                        .options(selectinload(Group.users).load_only(User.id, User.username))
-                    )
-                    sub_groups = sub_groups.scalars().all()
+                    sub_groups = await cls.list(connection, Group, [Group.group_id == group.id], options)
                     return {
                         'id': group.id,
                         'title': group.title,
@@ -83,73 +61,42 @@ class GroupService:
             return list_groups
 
     @classmethod
-    async def create(cls, data: CreateGroupSchema) -> DetailGroupSchema:
-        async with session() as conn:
-            values = data.model_dump()
-            values['slug'] = slugify(data.title)
-            try:
-                stmt = insert(Group).values(**values)
-                await conn.execute(stmt)
-                await conn.commit()
-            except IntegrityError as e:
-                if e.orig.args[0] == 1452:
-                    raise ErNOReferenceRowException('There is no parent group with the passed id.')
-                if e.orig.args[0] == 1062:
-                    raise DuplicationErrorException(
-                        'Duplicate entry.Keep the group and logical address unique. '
-                        'Keep the name and logical address unique.'
-                    )
-                raise GeneralIntegrityErrorException(e.orig.args)
-            except Exception as e:
-                print('DATABASE EXCEPTION:', e)
-                raise GeneralDatabaseErrorException('For details, please refer to the log file.')
-            query = select(Group).order_by(Group.id.desc()).limit(1)
-            created_group = await conn.execute(query)
+    async def create_group(cls, data: CreateGroupSchema) -> DetailGroupSchema:
+        async with session() as connection:
+            errors = {
+                1452: 'There is no parent group with the passed id.',
+                1062: 'Duplicate entry.Keep the group and logical address unique.'
+            }
+            await cls.create(connection, Group, data.model_dump(), errors)
+            created_group = await connection.execute(select(Group).order_by(Group.id.desc()).limit(1))
             return created_group.scalar_one_or_none()
 
     @classmethod
-    async def update(cls, group_id: int, data: UpdateGroupSchema) -> DetailGroupSchema:
-        async with session() as conn:
+    async def update_group(cls, group_id: int, data: UpdateGroupSchema) -> DetailGroupSchema:
+        async with session() as connection:
             values = {k: v for k, v in data.model_dump().items() if v is not None}
-            if data.title:
-                values['slug'] = slugify(data.title)
-            try:
-                stmt = update(Group).where(Group.id == group_id).values(**values)
-                await conn.execute(stmt)
-                await conn.commit()
-            except IntegrityError as e:
-                if e.orig.args[0] == 1452:
-                    raise ErNOReferenceRowException('There is no parent group with the passed id.')
-                if e.orig.args[0] == 1062:
-                    raise DuplicationErrorException(
-                        'Duplicate entry.Keep the group and logical address unique. '
-                        'Keep the name and logical address unique.'
-                    )
-                raise GeneralIntegrityErrorException(e.orig.args)
-            except Exception as e:
-                print('DATABASE EXCEPTION:', e)
-                raise GeneralDatabaseErrorException('For details, please refer to the log file.')
-            query = select(Group).where(Group.id == group_id)
-            updated_group = await conn.execute(query)
-            updated_group = updated_group.scalar_one_or_none()
+            conditions = [Group.id == group_id]
+            errors = {
+                1452: 'There is no parent group with the passed id.',
+                1062: 'Duplicate entry.Keep the group and logical address unique.'
+            }
+
+            await cls.update(connection, Group, conditions, values, errors)
+            updated_group = await cls.detail(session, Group, conditions)
+
             if not updated_group:
                 raise ObjectNotFoundException('The group does not exist.')
 
             return updated_group
 
     @classmethod
-    async def delete(cls, group_id: int):
-        async with session() as conn:
-            query = select(Group).where(Group.id == group_id)
-            deleted_group = await conn.execute(query)
+    async def delete_group(cls, group_id: int):
+        async with session() as connection:
+            conditions = [Group.id == group_id]
+            deleted_group = await cls.detail(connection, Group, conditions)
             deleted_group = deleted_group.scalar_one_or_none()
             if not deleted_group:
                 raise ObjectNotFoundException('The group does not exist.')
-            try:
-                stmt = delete(Group).where(Group.id == group_id)
-                await conn.execute(stmt)
-                await conn.commit()
-            except Exception as e:
-                print('DATABASE EXCEPTION:', e)
-                raise GeneralDatabaseErrorException('For details, please refer to the log file.')
+
+            await cls.delete(connection, Group, conditions)
             return deleted_group

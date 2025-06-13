@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 
+from app.devices.schemas import CreateModelSchema
+from app.devices.services import ModelService
 
 router = APIRouter(
     prefix='/device',
@@ -7,6 +9,6 @@ router = APIRouter(
 )
 
 
-@router.post('/create')
-async def create_device():
-    pass
+@router.post('/model/create')
+async def create_model(data: CreateModelSchema):
+    return await ModelService.create_model(data=data)

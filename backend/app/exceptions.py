@@ -6,7 +6,7 @@ GeneralIntegrityErrorException = lambda detail: HTTPException(
 )
 
 GeneralDatabaseErrorException = lambda detail: HTTPException(
-    status_code=status.HTTP_409_CONFLICT,
+    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
     detail={'msg': 'General database error.', 'detail': detail}
 )
 
