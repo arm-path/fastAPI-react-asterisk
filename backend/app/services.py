@@ -81,7 +81,7 @@ class BaseService:
     async def list(cls,
                    session: AsyncSession,
                    model: Type[Base],
-                   conditions: List[Union[ColumnElement, Any]],
+                   conditions: List[Union[ColumnElement, Any]] = [],
                    options: List[Any] = [],
                    ordering: ColumnElement = None,
                    errors: Dict[int, str] | None = None,

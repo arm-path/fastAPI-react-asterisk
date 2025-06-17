@@ -1,7 +1,12 @@
 from pydantic import BaseModel
 
 
-class CreateModelSchema(BaseModel):
+class CreateUpdateModelSchema(BaseModel):
+    title: str
+
+
+class ModelSchema(BaseModel):
+    id: int
     title: str
 
 

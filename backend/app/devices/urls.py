@@ -1,6 +1,8 @@
+from typing import List
+
 from fastapi import APIRouter
 
-from app.devices.schemas import CreateModelSchema
+from app.devices.schemas import CreateUpdateModelSchema, ModelSchema
 from app.devices.services import ModelService
 
 router = APIRouter(
@@ -10,5 +12,25 @@ router = APIRouter(
 
 
 @router.post('/model/create')
-async def create_model(data: CreateModelSchema):
+async def create_model(data: CreateUpdateModelSchema) -> ModelSchema:
     return await ModelService.create_model(data=data)
+
+
+@router.put('/model/update/{model_id}/')
+async def update_model(model_id: int, data: CreateUpdateModelSchema) -> ModelSchema:
+    return await ModelService.update_model(model_id=model_id, data=data)
+
+
+@router.delete('/model/delete/{model_id}/')
+async def delete_model(model_id: int) -> None:
+    return await ModelService.delete_model(model_id)
+
+
+@router.get('/model/list')
+async def list_model(search: str | None = None) -> List[ModelSchema]:
+    return await ModelService.list_models(search=search)
+
+
+@router.get('/model/detail/{model_id}')
+async def detail_model(model_id: int) -> ModelSchema:
+    return await ModelService.detail_models(model_id=model_id)

@@ -10,6 +10,7 @@ from alembic import context
 from app.database import Base
 from app.groups.models import Group
 from app.users.models import User
+from app.devices.models import Model, Device
 from app.asterisk.models import *
 from app.settings import settings
 
