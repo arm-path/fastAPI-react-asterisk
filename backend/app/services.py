@@ -19,10 +19,13 @@ class BaseService:
                      session: AsyncSession,
                      model: Type[Base],
                      values: Dict[str, Optional[Any]],
-                     errors: Dict[int, str] | None = None):
+                     errors: Dict[int, str] | None = {},
+                     commit: bool = True):
         try:
-            await session.execute(insert(model).values(**values))
-            await session.commit()
+            result = await session.execute(insert(model).values(**values))
+            if commit:
+                await session.commit()
+            return result.inserted_primary_key
         except IntegrityError as e:
             if e.orig.args[0] == 1452 and errors.get(1062, None):  # ForeignKey Exception.
                 raise ErNOReferenceRowException(errors.get(1452))
@@ -42,7 +45,7 @@ class BaseService:
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
                      values: Dict[str, Optional[Any]],
-                     errors: Dict[int, str] | None = None):
+                     errors: Dict[int, str] | None = {}):
         try:
             values = {k: v for k, v in values.items() if v is not None}
             await session.execute(update(model).where(*conditions).values(**values))
@@ -65,7 +68,7 @@ class BaseService:
                      session: AsyncSession,
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
-                     errors: Dict[int, str] | None = None) -> None:
+                     errors: Dict[int, str] | None = {}) -> None:
         try:
             stmt = delete(model).where(*conditions)
             await session.execute(stmt)
@@ -84,7 +87,7 @@ class BaseService:
                    conditions: List[Union[ColumnElement, Any]] = [],
                    options: List[Any] = [],
                    ordering: ColumnElement = None,
-                   errors: Dict[int, str] | None = None,
+                   errors: Dict[int, str] | None = {},
                    is_paginate: bool = False):
         try:
             query = select(model).where(*conditions).options(*options).order_by(ordering)
@@ -105,7 +108,7 @@ class BaseService:
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
                      options: List[Any] = [],
-                     errors: Dict[int, str] | None = None):
+                     errors: Dict[int, str] | None = {}):
         try:
             obj = await session.execute(
                 select(model)

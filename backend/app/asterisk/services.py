@@ -28,8 +28,10 @@ class AsteriskService:
             return endpoints.scalars().all()
 
     @classmethod
-    async def create_sip_number(cls, user_id: int):
+    async def create_sip_number(cls, user_id: int, device: bool = False):
         sip_number = user_id + 100
+        if device:
+            sip_number = str(sip_number) + 'D'
         try:
             async with session() as conn:
                 await conn.execute(
@@ -62,8 +64,10 @@ class AsteriskService:
             raise GeneralDatabaseErrorException('For details, please refer to the log file.')
 
     @classmethod
-    async def delete_sip_number(cls, user_id: int):
+    async def delete_sip_number(cls, user_id: int, device: bool = False):
         sip_number = user_id + 100
+        if device:
+            sip_number = str(sip_number) + 'D'
         async with session() as conn:
             await conn.execute(delete(Aors).where(Aors.id == sip_number))
             await conn.execute(delete(Auths).where(Auths.id == sip_number))

@@ -1,3 +1,5 @@
+from typing import Optional
+
 from sqlalchemy import String, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -19,6 +21,7 @@ class Device(Base):
     title: Mapped[str] = mapped_column(String(255), nullable=False)
     group_id: Mapped[int] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'), nullable=False)
     model_id: Mapped[int] = mapped_column(ForeignKey('model.id', ondelete='CASCADE'), nullable=False)
+    sip: Mapped[Optional[str]] = mapped_column(ForeignKey('ps_endpoints.id'), nullable=True)
     ip_address: Mapped[str] = mapped_column(String(255))
     user: Mapped[str] = mapped_column(String(255))
     password: Mapped[str] = mapped_column(String(255))

@@ -1,8 +1,9 @@
 from sqlalchemy import select
 
+from app.asterisk.services import AsteriskService
 from app.database import session
-from app.devices.models import Model
-from app.devices.schemas import CreateUpdateModelSchema
+from app.devices.models import Model, Device
+from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema
 from app.services import BaseService
 
 
@@ -47,7 +48,11 @@ class ModelService(BaseService):
         return model
 
 
-class DeviceService:
+class DeviceService(BaseService):
     @classmethod
-    async def create(cls):
-        pass
+    async def create_device(cls, data: CreateDeviceSchema):
+        async with session() as connection:
+            device_id = await cls.create(connection, Device, data.model_dump(), commit=False)
+            sip_number = await AsteriskService.create_sip_number(device_id.id, device=True)
+            await cls.update(connection, Device, [Device.id == device_id.id], {'sip': sip_number})
+            await connection.commit()
