@@ -1,9 +1,14 @@
 from typing import List
 
 from fastapi import APIRouter
+from fastapi_pagination import Page
 
-from app.devices.schemas import CreateUpdateModelSchema, ModelSchema, CreateDeviceSchema, UpdateDeviceSchema, \
-    DeviceSchema
+from app.devices.schemas import (CreateUpdateModelSchema,
+                                 ModelSchema,
+                                 CreateDeviceSchema,
+                                 UpdateDeviceSchema,
+                                 DeviceSchema,
+                                 DeviceDetailListSchema)
 from app.devices.services import ModelService, DeviceService
 
 router = APIRouter(
@@ -50,3 +55,10 @@ async def update_device(device_id: int, data: UpdateDeviceSchema) -> DeviceSchem
 @router.delete('/delete/{device_id}')
 async def delete_device(device_id: int) -> None:
     return await DeviceService.delete_device(device_id)
+
+
+@router.get('/list')
+async def list_device(search: str | None = None,
+                      group_id: int | None = None,
+                      model_id: int | None = None) -> Page[DeviceDetailListSchema]:
+    return await DeviceService.list_device(search, group_id, model_id)

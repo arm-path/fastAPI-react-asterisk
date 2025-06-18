@@ -1,10 +1,11 @@
 from sqlalchemy import select
-from sqlalchemy.orm import defer
+from sqlalchemy.orm import defer, selectinload
 
 from app.asterisk.services import AsteriskService
 from app.database import session
 from app.devices.models import Model, Device
 from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema, UpdateDeviceSchema, DeviceSchema
+from app.groups import Group
 from app.security import get_password_hash
 from app.services import BaseService
 
@@ -82,3 +83,19 @@ class DeviceService(BaseService):
         async with session() as connection:
             await cls.delete(connection, Device, [Device.id == device_id])
         await AsteriskService.delete_sip_number(device_id, device=True)
+
+    @classmethod
+    async def list_device(cls, search: str | None, group_id: int | None, model_id: int | None):
+        async with session() as connection:
+            conditions = []
+            if search:
+                conditions.append(Device.title.contains(f'%{search}%'))
+            if group_id:
+                conditions.append(Device.group_id == group_id)
+            if model_id:
+                conditions.append(Model.id == model_id)
+            options = [
+                selectinload(Device.group).defer(Group.group_id), selectinload(Device.model),
+                defer(Device.password)
+            ]
+            return await cls.list(connection, Device, conditions, options, is_paginate=True)

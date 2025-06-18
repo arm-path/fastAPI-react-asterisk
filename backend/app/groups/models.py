@@ -7,6 +7,7 @@ from app.database import Base
 
 if TYPE_CHECKING:
     from app.users.models import User
+    from app.devices.models import Device
 
 
 class Group(Base):
@@ -23,6 +24,7 @@ class Group(Base):
 
     group = relationship('Group', remote_side=[id], backref='sub_groups')
     users: Mapped[List['User']] = relationship(back_populates='group')
+    devices: Mapped[List['Device']] = relationship(back_populates='group')
 
     def __str__(self):
         return self.title

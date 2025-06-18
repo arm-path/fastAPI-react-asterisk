@@ -15,8 +15,24 @@ class DeviceSchema(BaseModel):
     title: str
     group_id: int
     model_id: int
+    sip: str
     ip_address: str
-    user: str
+
+
+class GroupDeviceSchema(BaseModel):
+    id: int
+    title: str
+    logical_address: int
+
+
+class ModelDeviceSchema(BaseModel):
+    id: int
+    title: str
+
+
+class DeviceDetailListSchema(DeviceSchema):
+    group: GroupDeviceSchema
+    model: ModelDeviceSchema
 
 
 class CreateDeviceSchema(BaseModel):
