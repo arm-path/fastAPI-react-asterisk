@@ -2,7 +2,8 @@ from typing import List
 
 from fastapi import APIRouter
 
-from app.devices.schemas import CreateUpdateModelSchema, ModelSchema, CreateDeviceSchema
+from app.devices.schemas import CreateUpdateModelSchema, ModelSchema, CreateDeviceSchema, UpdateDeviceSchema, \
+    DeviceSchema
 from app.devices.services import ModelService, DeviceService
 
 router = APIRouter(
@@ -37,5 +38,15 @@ async def detail_model(model_id: int) -> ModelSchema:
 
 
 @router.post('/create')
-async def create_device(data: CreateDeviceSchema):
+async def create_device(data: CreateDeviceSchema) -> DeviceSchema:
     return await DeviceService.create_device(data=data)
+
+
+@router.put('/update/{device_id}')
+async def update_device(device_id: int, data: UpdateDeviceSchema) -> DeviceSchema:
+    return await DeviceService.update_device(device_id, data)
+
+
+@router.delete('/delete/{device_id}')
+async def delete_device(device_id: int) -> None:
+    return await DeviceService.delete_device(device_id)

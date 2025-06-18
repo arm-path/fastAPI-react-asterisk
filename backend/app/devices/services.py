@@ -1,9 +1,11 @@
 from sqlalchemy import select
+from sqlalchemy.orm import defer
 
 from app.asterisk.services import AsteriskService
 from app.database import session
 from app.devices.models import Model, Device
-from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema
+from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema, UpdateDeviceSchema, DeviceSchema
+from app.security import get_password_hash
 from app.services import BaseService
 
 
@@ -50,9 +52,33 @@ class ModelService(BaseService):
 
 class DeviceService(BaseService):
     @classmethod
-    async def create_device(cls, data: CreateDeviceSchema):
+    async def create_device(cls, data: CreateDeviceSchema) -> DeviceSchema:
         async with session() as connection:
-            device_id = await cls.create(connection, Device, data.model_dump(), commit=False)
+            hash_password = get_password_hash(data.password)
+            values = data.model_dump()
+            values['password'] = hash_password
+            device_id = await cls.create(connection, Device, values, commit=False)
             sip_number = await AsteriskService.create_sip_number(device_id.id, device=True)
             await cls.update(connection, Device, [Device.id == device_id.id], {'sip': sip_number})
             await connection.commit()
+            created_device = await cls.detail(
+                connection, Device, [Device.id == device_id.id], [defer(Device.password)]
+            )
+        return created_device
+
+    @classmethod
+    async def update_device(cls, device_id: int, data: UpdateDeviceSchema) -> DeviceSchema:
+        async with session() as connection:
+            hash_password = get_password_hash(data.password)
+            values = data.model_dump()
+            values['password'] = hash_password
+            conditions = [Device.id == device_id]
+            await cls.update(connection, Device, conditions, values)
+            updated_device = await cls.detail(connection, Device, conditions, [defer(Device.password)])
+            return updated_device
+
+    @classmethod
+    async def delete_device(cls, device_id: int):
+        async with session() as connection:
+            await cls.delete(connection, Device, [Device.id == device_id])
+        await AsteriskService.delete_sip_number(device_id, device=True)
