@@ -1,4 +1,5 @@
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import session
@@ -100,3 +101,27 @@ class GroupService(BaseService):
 
             await cls.delete(connection, Group, conditions)
             return deleted_group
+
+    @classmethod
+    async def get_structure_group(cls, connection: AsyncSession, group: Group):
+        structure_group = {'id': group.id, 'title': group.title, 'parent': {}}
+        subgroup = structure_group
+        current_group_id = group.group_id
+
+        while current_group_id is not None:
+            model_group = await cls.detail(connection, Group, [Group.id == current_group_id])
+
+            if model_group is None:
+                break
+
+            new_subgroup = {
+                'id': model_group.id,
+                'title': model_group.title,
+                'parent': None if model_group.group_id is None else {}
+            }
+
+            subgroup['parent'] = new_subgroup
+            current_group_id = model_group.group_id
+            subgroup = new_subgroup
+
+        return structure_group

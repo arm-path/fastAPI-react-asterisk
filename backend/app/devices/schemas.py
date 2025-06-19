@@ -35,6 +35,13 @@ class DeviceDetailListSchema(DeviceSchema):
     model: ModelDeviceSchema
 
 
+class DeviceDetailSchema(DeviceSchema):
+    user: str
+    password: str
+    model: ModelDeviceSchema
+    group: dict
+
+
 class CreateDeviceSchema(BaseModel):
     title: str
     group_id: int

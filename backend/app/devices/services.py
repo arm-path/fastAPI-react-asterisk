@@ -4,8 +4,11 @@ from sqlalchemy.orm import defer, selectinload
 from app.asterisk.services import AsteriskService
 from app.database import session
 from app.devices.models import Model, Device
-from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema, UpdateDeviceSchema, DeviceSchema
+from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema, UpdateDeviceSchema, DeviceSchema, \
+    DeviceDetailSchema
+from app.exceptions import ObjectNotFoundException
 from app.groups import Group
+from app.groups.services import GroupService
 from app.security import get_password_hash
 from app.services import BaseService
 
@@ -79,7 +82,7 @@ class DeviceService(BaseService):
             return updated_device
 
     @classmethod
-    async def delete_device(cls, device_id: int):
+    async def delete_device(cls, device_id: int) -> None:
         async with session() as connection:
             await cls.delete(connection, Device, [Device.id == device_id])
         await AsteriskService.delete_sip_number(device_id, device=True)
@@ -99,3 +102,29 @@ class DeviceService(BaseService):
                 defer(Device.password)
             ]
             return await cls.list(connection, Device, conditions, options, is_paginate=True)
+
+    @classmethod
+    async def detail_device(cls, device_id: int) -> DeviceDetailSchema:
+        async with session() as connection:
+            options = [selectinload(Device.group), selectinload(Device.model)]
+            device = await cls.detail(connection, Device, [Device.id == device_id], options)
+            if not device:
+                raise ObjectNotFoundException('Device not found.')
+            structure_group = await GroupService.get_structure_group(connection, device.group)
+
+            device = {
+                'id': device.id,
+                'title': device.title,
+                'group_id': device.group_id,
+                'model_id': device.model_id,
+                'model': {
+                    'id': device.model.id,
+                    'title': device.model.title
+                },
+                'sip': device.sip,
+                'ip_address': device.ip_address,
+                'user': device.user,
+                'password': device.password,  # TODO: Return really password. No hash password.
+                'group': structure_group
+            }
+            return device

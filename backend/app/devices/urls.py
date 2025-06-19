@@ -8,7 +8,8 @@ from app.devices.schemas import (CreateUpdateModelSchema,
                                  CreateDeviceSchema,
                                  UpdateDeviceSchema,
                                  DeviceSchema,
-                                 DeviceDetailListSchema)
+                                 DeviceDetailListSchema,
+                                 DeviceDetailSchema)
 from app.devices.services import ModelService, DeviceService
 
 router = APIRouter(
@@ -62,3 +63,8 @@ async def list_device(search: str | None = None,
                       group_id: int | None = None,
                       model_id: int | None = None) -> Page[DeviceDetailListSchema]:
     return await DeviceService.list_device(search, group_id, model_id)
+
+
+@router.get('/detail/{device_id}')
+async def detail_device(device_id: int) -> DeviceDetailSchema:
+    return await DeviceService.detail_device(device_id)

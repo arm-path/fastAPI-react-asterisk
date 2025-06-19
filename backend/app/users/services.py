@@ -3,7 +3,6 @@ from typing import Literal, Annotated
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, selectinload
 
 from app.asterisk.models import Auths
@@ -14,7 +13,7 @@ from app.exceptions import (ObjectNotFoundException,
                             UserRegistrationErrorException,
                             NotRegisteredUserException,
                             AccessDeniedException)
-from app.groups import Group
+from app.groups.services import GroupService
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
 from app.security import create_access_token, check_access_token, get_password_hash, verify_password
@@ -76,7 +75,7 @@ class UserService(BaseService):
                     raise NotRegisteredUserException
                 sip_data = await cls.detail(connection, Auths, [Auths.id == user.sip])
 
-            structure_group = await cls.get_structure_group(connection, user)
+            structure_group = await GroupService.get_structure_group(connection, user.group)
 
             user = {
                 'id': 4,
@@ -98,30 +97,6 @@ class UserService(BaseService):
                 }
 
             return user
-
-    @classmethod
-    async def get_structure_group(cls, connection: AsyncSession, user: User):
-        structure_group = {'id': user.group.id, 'title': user.group.title, 'parent': {}}
-        subgroup = structure_group
-        current_group_id = user.group.group_id
-
-        while current_group_id is not None:
-            model_group = await cls.detail(connection, Group, [Group.id == current_group_id])
-
-            if model_group is None:
-                break
-
-            new_subgroup = {
-                'id': model_group.id,
-                'title': model_group.title,
-                'parent': None if model_group.group_id is None else {}
-            }
-
-            subgroup['parent'] = new_subgroup
-            current_group_id = model_group.group_id
-            subgroup = new_subgroup
-
-        return structure_group
 
     @classmethod
     async def create_user(cls, data: CreateUserSchema) -> DetailUserSchema:
