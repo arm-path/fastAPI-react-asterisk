@@ -3,6 +3,7 @@ from datetime import timedelta, datetime, timezone
 import jwt
 from jwt import InvalidTokenError
 from passlib.context import CryptContext
+from cryptography.fernet import Fernet
 
 from app.exceptions import UserRegistrationErrorException
 
@@ -37,3 +38,13 @@ def get_password_hash(password):
 
 def verify_password(plain_password, hashed_password):
     return pwd_context.verify(plain_password, hashed_password)
+
+
+def encrypt_password(password: str, key: str) -> bytes:
+    cipher = Fernet(key)
+    return cipher.encrypt(password.encode())
+
+
+def decrypt_password(encrypted_password: bytes, key: str) -> str:
+    cipher = Fernet(key)
+    return cipher.decrypt(encrypted_password).decode()

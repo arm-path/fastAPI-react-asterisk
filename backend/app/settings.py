@@ -45,10 +45,17 @@ class MailSettings(BaseSettingsConfig):
     model_config = SettingsConfigDict(env_prefix='EMAIL_')
 
 
+class DeviceSettings(BaseSettingsConfig):
+    KEY_PASSWORD_ENCTRYPT: bytes
+
+    model_config = SettingsConfigDict(env_prefix='DEVICE_')
+
+
 class Settings(BaseSettings):
     database: DatabaseSettings = Field(default_factory=DatabaseSettings)
     user: UserSettings = Field(default_factory=UserSettings)
     email: MailSettings = Field(default_factory=MailSettings)
+    device: DeviceSettings = Field(default_factory=DeviceSettings)
 
 
 settings = Settings()

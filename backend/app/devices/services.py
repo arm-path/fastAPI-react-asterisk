@@ -4,13 +4,17 @@ from sqlalchemy.orm import defer, selectinload
 from app.asterisk.services import AsteriskService
 from app.database import session
 from app.devices.models import Model, Device
-from app.devices.schemas import CreateUpdateModelSchema, CreateDeviceSchema, UpdateDeviceSchema, DeviceSchema, \
-    DeviceDetailSchema
+from app.devices.schemas import (CreateUpdateModelSchema,
+                                 CreateDeviceSchema,
+                                 UpdateDeviceSchema,
+                                 DeviceSchema,
+                                 DeviceDetailSchema)
 from app.exceptions import ObjectNotFoundException
 from app.groups import Group
 from app.groups.services import GroupService
-from app.security import get_password_hash
+from app.security import encrypt_password, decrypt_password
 from app.services import BaseService
+from app.settings import settings
 
 
 class ModelService(BaseService):
@@ -58,7 +62,7 @@ class DeviceService(BaseService):
     @classmethod
     async def create_device(cls, data: CreateDeviceSchema) -> DeviceSchema:
         async with session() as connection:
-            hash_password = get_password_hash(data.password)
+            hash_password = encrypt_password(data.password, key=settings.device.KEY_PASSWORD_ENCTRYPT)
             values = data.model_dump()
             values['password'] = hash_password
             device_id = await cls.create(connection, Device, values, commit=False)
@@ -73,7 +77,7 @@ class DeviceService(BaseService):
     @classmethod
     async def update_device(cls, device_id: int, data: UpdateDeviceSchema) -> DeviceSchema:
         async with session() as connection:
-            hash_password = get_password_hash(data.password)
+            hash_password = encrypt_password(data.password, key=settings.device.KEY_PASSWORD_ENCTRYPT)
             values = data.model_dump()
             values['password'] = hash_password
             conditions = [Device.id == device_id]
@@ -124,7 +128,7 @@ class DeviceService(BaseService):
                 'sip': device.sip,
                 'ip_address': device.ip_address,
                 'user': device.user,
-                'password': device.password,  # TODO: Return really password. No hash password.
+                'password': decrypt_password(device.password, key=settings.device.KEY_PASSWORD_ENCTRYPT),
                 'group': structure_group
             }
             return device
