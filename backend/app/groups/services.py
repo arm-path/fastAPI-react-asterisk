@@ -3,6 +3,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import session
+from app.devices.models import Device
 from app.exceptions import ObjectNotFoundException
 from app.groups.models import Group
 from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, DetailGroupSchema
@@ -21,7 +22,10 @@ class GroupService(BaseService):
             else:
                 conditions = [Group.group_id == None]
 
-            options = [selectinload(Group.users).load_only(User.id, User.username)]
+            options = [
+                selectinload(Group.users).load_only(User.id, User.username),
+                selectinload(Group.devices).load_only(Device.id, Device.title)
+            ]
             initial_groups = await cls.list(connection, Group, conditions, options)
 
             if search_string:
@@ -40,7 +44,8 @@ class GroupService(BaseService):
                             'id': parent.id,
                             'title': parent.title,
                             'groups': structure,
-                            'users': parent.users
+                            'users': parent.users,
+                            'devices': parent.devices
                         }
 
                         structure = full_structure
@@ -54,6 +59,7 @@ class GroupService(BaseService):
                         'id': group.id,
                         'title': group.title,
                         'users': group.users,
+                        'devices': group.devices,
                         'groups': [await build_structure(sub_group) for sub_group in sub_groups]
                     }
 
