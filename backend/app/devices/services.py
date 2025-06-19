@@ -127,8 +127,10 @@ class DeviceService(BaseService):
                 },
                 'sip': device.sip,
                 'ip_address': device.ip_address,
+                'ip_port': device.ip_port,
                 'user': device.user,
                 'password': decrypt_password(device.password, key=settings.device.KEY_PASSWORD_ENCTRYPT),
+                'sn': device.sn,
                 'group': structure_group
             }
             return device

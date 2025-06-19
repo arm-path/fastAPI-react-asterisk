@@ -1,4 +1,6 @@
-from pydantic import BaseModel
+from typing import Optional
+
+from pydantic import BaseModel, IPvAnyAddress
 
 
 class CreateUpdateModelSchema(BaseModel):
@@ -16,7 +18,8 @@ class DeviceSchema(BaseModel):
     group_id: int
     model_id: int
     sip: str
-    ip_address: str
+    ip_address: Optional[IPvAnyAddress] = None
+    ip_port: Optional[str] = None
 
 
 class GroupDeviceSchema(BaseModel):
@@ -36,8 +39,9 @@ class DeviceDetailListSchema(DeviceSchema):
 
 
 class DeviceDetailSchema(DeviceSchema):
-    user: str
-    password: str
+    user: Optional[str] = None
+    password: Optional[str] = None
+    sn: Optional[str] = None
     model: ModelDeviceSchema
     group: dict
 
@@ -46,15 +50,19 @@ class CreateDeviceSchema(BaseModel):
     title: str
     group_id: int
     model_id: int
-    ip_address: str
-    user: str
-    password: str
+    ip_address: Optional[IPvAnyAddress] = None
+    ip_port: Optional[int] = None
+    user: Optional[str] = None
+    password: Optional[str] = None
+    sn: Optional[str] = None
 
 
 class UpdateDeviceSchema(BaseModel):
-    title: str | None = None
-    group_id: int | None = None
-    model_id: int | None = None
-    ip_address: str | None = None
-    user: str | None = None
-    password: str | None = None
+    title: Optional[str] = None
+    group_id: Optional[int] = None
+    model_id: Optional[int] = None
+    ip_address: Optional[IPvAnyAddress] = None
+    ip_port: Optional[int] = None
+    user: Optional[str] = None
+    password: Optional[str] = None
+    sn: Optional[str] = None
