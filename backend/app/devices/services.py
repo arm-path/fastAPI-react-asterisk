@@ -62,7 +62,7 @@ class DeviceService(BaseService):
     @classmethod
     async def create_device(cls, data: CreateDeviceSchema) -> DeviceSchema:
         async with session() as connection:
-            hash_password = encrypt_password(data.password, key=settings.device.KEY_PASSWORD_ENCTRYPT)
+            hash_password = encrypt_password(data.password, key=settings.device.key_password_enctrypt)
             values = data.model_dump()
             values['password'] = hash_password
             device_id = await cls.create(connection, Device, values, commit=False)
@@ -77,7 +77,7 @@ class DeviceService(BaseService):
     @classmethod
     async def update_device(cls, device_id: int, data: UpdateDeviceSchema) -> DeviceSchema:
         async with session() as connection:
-            hash_password = encrypt_password(data.password, key=settings.device.KEY_PASSWORD_ENCTRYPT)
+            hash_password = encrypt_password(data.password, key=settings.device.key_password_enctrypt)
             values = data.model_dump()
             values['password'] = hash_password
             conditions = [Device.id == device_id]
@@ -129,7 +129,7 @@ class DeviceService(BaseService):
                 'ip_address': device.ip_address,
                 'ip_port': device.ip_port,
                 'user': device.user,
-                'password': decrypt_password(device.password, key=settings.device.KEY_PASSWORD_ENCTRYPT),
+                'password': decrypt_password(device.password, key=settings.device.key_password_enctrypt),
                 'sn': device.sn,
                 'group': structure_group
             }

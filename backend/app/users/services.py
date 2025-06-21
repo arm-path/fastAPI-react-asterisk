@@ -160,9 +160,9 @@ class UserService(BaseService):
                 raise UserRegistrationErrorException
             if is_email:
                 token = create_access_token(data={'user': user.id},
-                                            secret_key=settings.user.REGISTRATION_KEY,
-                                            algorithm=settings.user.REGISTRATION_ALGORITHM,
-                                            expires_delta=settings.user.REGISTRATION_TOKEN_EXPIRE_MINUTES)
+                                            secret_key=settings.user.registration.key,
+                                            algorithm=settings.user.registration.algorithm,
+                                            expires_delta=settings.user.registration.token_expire_minutes)
                 template = confirmation_registration(user.email, token)
                 send_mail(template)  # TODO: Celery, redis.
             else:
@@ -183,9 +183,9 @@ class UserService(BaseService):
                 raise ObjectNotFoundException('Login or password is incorrect.')
             data = {'user_id': user.id}
             access_token = create_access_token(data,
-                                               settings.user.AUTHENTICATION_KEY,
-                                               settings.user.AUTHENTICATION_ALGORITHM,
-                                               settings.user.AUTHENTICATION_TOKEN_EXPIRE_MINUTES
+                                               settings.user.authentication.key,
+                                               settings.user.authentication.algorithm,
+                                               settings.user.authentication.token_expire_minutes
                                                )
             return TokenSchema(access_token=access_token, token_type='bearer')
 
@@ -193,8 +193,8 @@ class UserService(BaseService):
     async def activation_user(cls, token: str, data: RegistrationPasswordSchema):
         user_id = check_access_token(token=token,
                                      pyload_key='user',
-                                     secret_key=settings.user.REGISTRATION_KEY,
-                                     algorithm=settings.user.REGISTRATION_ALGORITHM)
+                                     secret_key=settings.user.registration.key,
+                                     algorithm=settings.user.registration.algorithm)
         async with session() as connection:
             user = await cls.detail(connection, User, [User.id == user_id])
             if not user:
@@ -216,8 +216,8 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
     user_id = check_access_token(
         token=token,
         pyload_key='user_id',
-        secret_key=settings.user.AUTHENTICATION_KEY,
-        algorithm=settings.user.AUTHENTICATION_ALGORITHM
+        secret_key=settings.user.authentication.key,
+        algorithm=settings.user.authentication.algorithm
     )
     user = await UserService.detail_user(user_id, myself=True)
     return user
