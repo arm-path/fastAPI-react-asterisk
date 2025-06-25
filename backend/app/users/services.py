@@ -1,3 +1,4 @@
+from time import sleep
 from typing import Literal, Annotated
 
 from fastapi import Depends
@@ -12,7 +13,7 @@ from app.exceptions import (ObjectNotFoundException,
                             ErrorChangingReservedDataException,
                             UserRegistrationErrorException,
                             NotRegisteredUserException,
-                            AccessDeniedException)
+                            AccessDeniedException, LoginErrorException)
 from app.groups.services import GroupService
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
@@ -164,7 +165,7 @@ class UserService(BaseService):
                                             algorithm=settings.user.registration.algorithm,
                                             expires_delta=settings.user.registration.token_expire_minutes)
                 template = confirmation_registration(user.email, token)
-                send_mail(template)  # TODO: Celery, redis.
+                # send_mail(template)  # TODO: Celery, redis.
             else:
                 pass  # TODO: Implementation of activation via SMS. Will not be implemented.
 
@@ -176,11 +177,11 @@ class UserService(BaseService):
             ]
             user = await cls.detail(connection, User, conditions)
             if user is None:
-                raise ObjectNotFoundException('Login or password is incorrect.')
+                raise LoginErrorException('Login or password is incorrect.')
             if not user.is_active:
-                raise ObjectNotFoundException('Login or password is incorrect.')
+                raise LoginErrorException('Login or password is incorrect.')
             if not verify_password(data.password, user.password):
-                raise ObjectNotFoundException('Login or password is incorrect.')
+                raise LoginErrorException('Login or password is incorrect.')
             data = {'user_id': user.id}
             access_token = create_access_token(data,
                                                settings.user.authentication.key,
