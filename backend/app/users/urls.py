@@ -41,20 +41,20 @@ async def myself_user(current_user: Annotated[get_current_user, Depends(get_curr
 
 
 @router.post('/create/')
-async def create_user(installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+async def create_user(#installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                       data: CreateUserSchema) -> DetailUserSchema:
     return await UserService.create_user(data=data)
 
 
 @router.put('/update/{user_id}')
-async def update_user(installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+async def update_user(#installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                       user_id: int,
                       data: UpdateUserSchema) -> DetailUserSchema:
     return await UserService.update_user(user_id=user_id, data=data)
 
 
 @router.delete('/delete/{user_id}')
-async def delete_user(installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+async def delete_user(#installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                       user_id: int) -> DetailUserSchema:
     return await UserService.delete_user(user_id=user_id)
 

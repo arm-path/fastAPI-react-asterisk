@@ -165,7 +165,7 @@ class UserService(BaseService):
                                             algorithm=settings.user.registration.algorithm,
                                             expires_delta=settings.user.registration.token_expire_minutes)
                 template = confirmation_registration(user.email, token)
-                # send_mail(template)  # TODO: Celery, redis.
+                send_mail(template)  # TODO: Celery, redis.
             else:
                 pass  # TODO: Implementation of activation via SMS. Will not be implemented.
 

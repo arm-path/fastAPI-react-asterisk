@@ -5,6 +5,7 @@ from fastapi_pagination import add_pagination
 from app.devices.urls import router as router_devices
 from app.groups.urls import router as router_group
 from app.users.urls import router as router_user
+from app.asterisk.urls import router as router_asterisk
 
 app = FastAPI()
 add_pagination(app)
@@ -26,3 +27,4 @@ app.add_middleware(
 app.include_router(router_group)
 app.include_router(router_user)
 app.include_router(router_devices)
+app.include_router(router_asterisk)
