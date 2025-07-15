@@ -3,7 +3,6 @@ import axios, {AxiosInstance} from 'axios'
 const apiClient: AxiosInstance = axios.create({
     baseURL: `${process.env.REACT_APP_API_ENDPOINT}user`,
     withCredentials: true
-
 })
 
 export const UserAPI = {

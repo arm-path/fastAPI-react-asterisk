@@ -4,7 +4,7 @@ import './App.css'
 import Registration from './components/App/Auth/Registration/Registration'
 import Authentication from './components/App/Auth/Authentication/Authentication'
 import Activation from './components/App/Auth/Activation/Activation'
-import Base from './components/App/Base/Base'
+import BaseContainer from './components/App/Base/BaseContainer'
 
 function App() {
     return (
@@ -14,7 +14,7 @@ function App() {
                     <Route path='/registration' element={<Registration/>}/>
                     <Route path='/authentication' element={<Authentication/>}/>
                     <Route path='/user/activation/:token' element={<Activation/>}/>
-                    <Route path='/' element={<Base/>}/>
+                    <Route path='/' element={<BaseContainer/>}/>
                 </Routes>
 
             </div>

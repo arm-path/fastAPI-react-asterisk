@@ -1,10 +1,12 @@
 import {configureStore} from '@reduxjs/toolkit'
 
-import navigationSlice from './slices/navigationSlice'
+import appSlice from './slices/appSlice'
+import groupSlice from './slices/groupSlice'
 
 export const store = configureStore({
     reducer: {
-        navigation: navigationSlice
+        app: appSlice,
+        groups: groupSlice
     }
 })
 

@@ -1,3 +1,5 @@
 import {RootState} from './store'
 
-export const navigationSelector = (state: RootState) => state.navigation
+export const appSelector = (state: RootState) => state.app
+
+export const groupSelector = (state: RootState) => state.groups
