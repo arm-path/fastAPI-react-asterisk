@@ -1,4 +1,4 @@
-import React, {useEffect, useState} from 'react'
+import React, {MouseEvent, useEffect, useState} from 'react'
 import {PageContainer} from '@toolpad/core/PageContainer'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
@@ -12,15 +12,21 @@ import Backdrop from '@mui/material/Backdrop'
 import CircularProgress from '@mui/material/CircularProgress'
 import CoPresentIcon from '@mui/icons-material/CoPresent'
 import ScreenLockPortraitIcon from '@mui/icons-material/ScreenLockPortrait'
+import {Box, Button} from '@mui/material'
 
-import {getListGroup} from '../../../../redux/slices/groupSlice'
+import {getListGroup, StructureGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
 import {useSelector} from 'react-redux'
-import {groupSelector} from '../../../../redux/selectors'
+import {groupFormSelector, groupSelector} from '../../../../redux/selectors'
 import ActionMenu from './ActionMenu/ActionMenu'
 
 
-const GroupItem = ({group}: any) => {
+type PropsType = {
+    group: StructureGroup
+}
+
+
+const GroupItem = ({group}: PropsType) => {
     const [open, setOpen] = useState(false)
     const hasSubgroups = group.groups && group.groups.length > 0
 
@@ -38,10 +44,10 @@ const GroupItem = ({group}: any) => {
                     <DomainIcon/>
                 </ListItemIcon>
                 <ListItemText primary={group.title}/>
-                <ListItemIcon>
-                    <ActionMenu/>
+                <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
+                              onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
+                    <ActionMenu group={group}/>
                 </ListItemIcon>
-
             </ListItemButton>
 
 
@@ -56,7 +62,7 @@ const GroupItem = ({group}: any) => {
             {group.users.map((el: any) => {
                 return (
                     <Collapse in={open} timeout='auto' unmountOnExit>
-                        <List component="div">
+                        <List component='div'>
                             <ListItemButton sx={{pl: 9}}>
                                 <ListItemIcon>
                                     <CoPresentIcon/>
@@ -89,22 +95,29 @@ const GroupItem = ({group}: any) => {
 };
 
 const Group = () => {
+
     const group = useSelector(groupSelector)
-
-
     const dispatch = useAppDispatch()
 
     useEffect(() => {
         dispatch(getListGroup())
-    }, []);
+    }, [])
+
+    const formGroup = useSelector(groupFormSelector)
+
 
     return (
         <PageContainer>
-            <Backdrop sx={(theme) => ({color: '#fff', zIndex: theme.zIndex.drawer + 1})} open={group.loading}>
-                <CircularProgress color="inherit"/>
+            <Backdrop sx={{color: '#fff'}} open={group.loading}>
+                <CircularProgress color='inherit'/>
             </Backdrop>
+            <Box sx={{textAlign: 'left'}}>
+                <Button variant="outlined">
+                    Новая группа
+                </Button>
+            </Box>
 
-            <List sx={{width: '100%', maxWidth: 360}} component="nav">
+            <List sx={{width: '100%', maxWidth: 360}} component='nav'>
                 {group.structureGroups.map((group) => (
                     <GroupItem key={group.id} group={group}/>
                 ))}

@@ -43,6 +43,7 @@ class GroupService(BaseService):
                         full_structure = {
                             'id': parent.id,
                             'title': parent.title,
+                            'logical_address': parent.logical_address,
                             'groups': structure,
                             'users': parent.users,
                             'devices': parent.devices
@@ -58,6 +59,7 @@ class GroupService(BaseService):
                     return {
                         'id': group.id,
                         'title': group.title,
+                        'logical_address': group.logical_address,
                         'users': group.users,
                         'devices': group.devices,
                         'groups': [await build_structure(sub_group) for sub_group in sub_groups]
@@ -89,7 +91,7 @@ class GroupService(BaseService):
             }
 
             await cls.update(connection, Group, conditions, values, errors)
-            updated_group = await cls.detail(session, Group, conditions)
+            updated_group = await cls.detail(connection, Group, conditions)
 
             if not updated_group:
                 raise ObjectNotFoundException('The group does not exist.')
@@ -101,7 +103,6 @@ class GroupService(BaseService):
         async with session() as connection:
             conditions = [Group.id == group_id]
             deleted_group = await cls.detail(connection, Group, conditions)
-            deleted_group = deleted_group.scalar_one_or_none()
             if not deleted_group:
                 raise ObjectNotFoundException('The group does not exist.')
 
