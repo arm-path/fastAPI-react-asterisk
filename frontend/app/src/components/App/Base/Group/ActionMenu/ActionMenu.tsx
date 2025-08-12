@@ -6,8 +6,9 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import DialogComponent from '../../../Dialog/Dialog'
 import FormGroup from '../FormGroup/FormGroup'
 import {createdUpdatedReducer, getListGroup, StructureGroup} from '../../../../../redux/slices/groupSlice'
-import {useDispatch, useSelector} from 'react-redux'
+import {useSelector} from 'react-redux'
 import {groupFormSelector} from '../../../../../redux/selectors'
+import {useAppDispatch} from '../../../../../redux/hooks'
 
 
 type PropsType = {
@@ -22,7 +23,7 @@ const ActionMenu = ({group}: PropsType) => {
     const [form, setForm] = useState<ReactElement | null>(null)
 
     const formGroup = useSelector(groupFormSelector)
-    const dispatch = useDispatch()
+    const dispatch = useAppDispatch()
 
 
     const open = Boolean(anchorEl)
@@ -72,9 +73,8 @@ const ActionMenu = ({group}: PropsType) => {
     if (formGroup.success.done) {
         if (openDialog) {
             setOpenDialog(false)
-            // @ts-ignore
+
             dispatch(createdUpdatedReducer())
-            // @ts-ignore
             dispatch(getListGroup())
         }
     }

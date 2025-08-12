@@ -1,4 +1,4 @@
-import {createSlice, Slice} from '@reduxjs/toolkit'
+import {createSlice, PayloadAction, Slice} from '@reduxjs/toolkit'
 
 import {GroupApi} from '../../api/groups'
 import {createAppAsyncThunk} from '../utils'
@@ -70,11 +70,11 @@ const initialState: InitialState = {
 }
 
 
-const groupSlice: Slice<InitialState> = createSlice({
+const groupSlice= createSlice({
     name: 'group',
     initialState,
     reducers: {
-        createdUpdatedReducer: (state: InitialState) => {
+        createdUpdatedReducer: (state: InitialState, action: PayloadAction) => {
             state.CUDGroup.success = {
                 message: state.CUDGroup.success.message,
                 group: state.CUDGroup.success.group,

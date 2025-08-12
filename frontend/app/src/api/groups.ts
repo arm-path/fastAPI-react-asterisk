@@ -22,9 +22,13 @@ export const GroupApi = {
 
     async create(title: string, logical_address: number, group_id: number) {
         try {
+            let data;
+            if (group_id === 0) data = {title, logical_address}
+            else data = {title, logical_address, group_id}
+
             const response: AxiosResponse<BaseGroup> = await apiGroup.post(
                 `/create`,
-                {title, logical_address, group_id},
+                data,
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
             return {success: 1, code: response.status, data: response.data}

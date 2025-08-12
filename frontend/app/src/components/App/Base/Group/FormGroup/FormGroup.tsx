@@ -10,7 +10,7 @@ import {groupFormSelector} from '../../../../../redux/selectors'
 type PropsType = {
     title: string
     logical_address: number
-    group_id?: number
+    group_id: number
     action: 'ADD' | 'UPDATE' | 'DELETE'
 }
 
@@ -27,13 +27,13 @@ const FormGroup = (props: PropsType) => {
     const handleSubmit = (e: any) => {
         e.preventDefault()
         if (props.action === 'ADD') {
-            const group_id: number = props.group_id ? props.group_id : 0
-            dispatch(createGroup({title, logical_address, group_id}))
+
+            dispatch(createGroup({title, logical_address, group_id: props.group_id}))
         }
-        if (props.action === 'UPDATE' && props.group_id) {
+        if (props.action === 'UPDATE') {
             dispatch(updateGroup({title, logical_address, group_id: props.group_id}))
         }
-        if (props.action === 'DELETE' && props.group_id) {
+        if (props.action === 'DELETE') {
             dispatch(deleteGroup(props.group_id))
         }
     }
@@ -84,7 +84,7 @@ const FormGroup = (props: PropsType) => {
                     <Button type='submit'
                             variant='outlined'
                             color={props.action === 'DELETE' ? 'error' : 'primary'}
-                            loadingPosition="start">
+                            loadingPosition='start'>
                         {props.action === 'ADD' ? 'Добавить'
                             : props.action === 'UPDATE' ? 'Изменить'
                                 : props.action === 'DELETE' ? 'Удалить' : ''
