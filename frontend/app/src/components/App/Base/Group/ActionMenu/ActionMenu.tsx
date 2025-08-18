@@ -9,6 +9,7 @@ import {createdUpdatedReducer, getListGroup, StructureGroup} from '../../../../.
 import {useSelector} from 'react-redux'
 import {groupFormSelector} from '../../../../../redux/selectors'
 import {useAppDispatch} from '../../../../../redux/hooks'
+import FormUser from '../../User/FormUser/FormUser'
 
 
 type PropsType = {
@@ -66,6 +67,21 @@ const ActionMenu = ({group}: PropsType) => {
             action='DELETE'/>)
     }
 
+    const handleClickOpenCreateUser = () => {
+        setAnchorEl(null)
+        setOpenDialog(true)
+        setForm(
+            <FormUser
+                username=''
+                group_id={group.id}
+                email=''
+                phone=''
+                description=''
+                action={'ADD'}
+            />
+        )
+    }
+
     const handleCloseDialog = () => {
         setOpenDialog(false)
     }
@@ -94,7 +110,7 @@ const ActionMenu = ({group}: PropsType) => {
             >
                 <MenuItem onClick={handleClickOpenEditGroup}>Редактировать</MenuItem>
                 <MenuItem onClick={handleClickOpenCreateGroup}>Новая группа</MenuItem>
-                <MenuItem onClick={handleClose}>Новый пользователь</MenuItem>
+                <MenuItem onClick={handleClickOpenCreateUser}>Новый пользователь</MenuItem>
                 <MenuItem onClick={handleClickOpenDeleteGroup}>Удалить</MenuItem>
             </Menu>
 

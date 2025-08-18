@@ -2,6 +2,7 @@ import axios, {AxiosInstance, AxiosResponse} from 'axios'
 import Cookies from 'js-cookie'
 
 import {BaseGroup} from '../redux/slices/groupSlice'
+import {User} from '../redux/slices/userSlice';
 
 
 const apiGroup: AxiosInstance = axios.create({
@@ -38,7 +39,7 @@ export const GroupApi = {
     },
     async update(title: string, logical_address: number, group_id: number) {
         try {
-            const response: AxiosResponse<BaseGroup> = await apiGroup.put(
+            const response: AxiosResponse<User> = await apiGroup.put(
                 `/update/${group_id}`, {title, logical_address},
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )

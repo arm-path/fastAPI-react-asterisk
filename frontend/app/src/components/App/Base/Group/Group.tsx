@@ -11,16 +11,16 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 import Backdrop from '@mui/material/Backdrop'
 import CircularProgress from '@mui/material/CircularProgress'
-import CoPresentIcon from '@mui/icons-material/CoPresent'
-import ScreenLockPortraitIcon from '@mui/icons-material/ScreenLockPortrait'
 import {Alert, Box, Button} from '@mui/material'
 
 import {createdUpdatedReducer, getListGroup, StructureGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
 import {groupFormSelector, groupSelector} from '../../../../redux/selectors'
 import ActionMenu from './ActionMenu/ActionMenu'
-import DialogComponent from '../../Dialog/Dialog';
-import FormGroup from './FormGroup/FormGroup';
+import DialogComponent from '../../Dialog/Dialog'
+import FormGroup from './FormGroup/FormGroup'
+import GroupUser, {UserInGroupType} from '../User/GroupUser/GroupUser'
+import GroupDevice, {DeviceInGroupType} from '../Device/GroupDevice/GroupDevice'
 
 
 type PropsType = {
@@ -61,36 +61,9 @@ const GroupItem = ({group}: PropsType) => {
                 </List>
             </Collapse>
 
-            {group.users.map((el: any) => {
-                return (
-                    <Collapse in={open} timeout='auto' unmountOnExit>
-                        <List component='div'>
-                            <ListItemButton sx={{pl: 9}}>
-                                <ListItemIcon>
-                                    <CoPresentIcon/>
-                                </ListItemIcon>
-                                <ListItemText primary={el.username}/>
-                            </ListItemButton>
-                        </List>
-                    </Collapse>
-                )
-            })}
+            {group.users.map((el: UserInGroupType) => <GroupUser user={el} isOpen={open}/>)}
 
-            {group.devices.map((el: any) => {
-                return (
-                    <Collapse in={open} timeout='auto' unmountOnExit>
-                        <List component="div">
-                            <ListItemButton sx={{pl: 9}}>
-                                <ListItemIcon>
-                                    <ScreenLockPortraitIcon/>
-                                </ListItemIcon>
-                                <ListItemText primary={el.title}/>
-                            </ListItemButton>
-                        </List>
-                    </Collapse>
-                )
-            })}
-
+            {group.devices.map((el: DeviceInGroupType) => <GroupDevice device={el} isOpen={open}/>)}
 
         </>
     );

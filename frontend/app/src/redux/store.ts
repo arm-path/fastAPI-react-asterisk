@@ -2,11 +2,13 @@ import {configureStore} from '@reduxjs/toolkit'
 
 import appSlice from './slices/appSlice'
 import groupSlice from './slices/groupSlice'
+import userSlice from './slices/userSlice'
 
 export const store = configureStore({
     reducer: {
         app: appSlice,
-        groups: groupSlice
+        groups: groupSlice,
+        user: userSlice
     }
 })
 

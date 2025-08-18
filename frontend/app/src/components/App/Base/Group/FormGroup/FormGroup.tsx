@@ -37,7 +37,6 @@ const FormGroup = (props: PropsType) => {
             dispatch(deleteGroup(props.group_id))
         }
     }
-    console.log(props.group_id)
     return (
         <Card sx={{width: 500, padding: 3, paddingTop: 6, paddingBottom: 6}} variant='outlined'>
             <Typography sx={{marginBottom: 3}} align={'center'} variant="h5" component="div">
