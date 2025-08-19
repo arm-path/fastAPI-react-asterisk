@@ -1,13 +1,23 @@
-import {MouseEvent, ReactElement, useState} from 'react'
+import React, {MouseEvent, ReactElement, useState} from 'react'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 
 import DialogComponent from '../../../Dialog/Dialog'
 import {useAppDispatch} from '../../../../../redux/hooks'
+import {clearDetailUserReducer, detailUser} from '../../../../../redux/slices/userSlice'
+import FormUser from '../FormUser/FormUser'
 
 
-const ActionMenu = () => {
+type PropsType = {
+    user: {
+        id: number,
+        username: string
+    }
+}
+
+
+const ActionMenu = ({user}: PropsType) => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
     const [openDialog, setOpenDialog] = useState(false)
@@ -25,6 +35,17 @@ const ActionMenu = () => {
     }
 
     const handleClickOpenEditUser = () => {
+        setAnchorEl(null)
+        dispatch(detailUser(user.id))
+        setOpenDialog(true)
+        setForm(<FormUser
+            username={user.username}
+            group_id={0}
+            email=''
+            phone=''
+            description=''
+            action='UPDATE'
+        />)
 
     }
 
@@ -35,8 +56,8 @@ const ActionMenu = () => {
 
     const handleCloseDialog = () => {
         setOpenDialog(false)
+        dispatch(clearDetailUserReducer())
     }
-
 
 
     return (

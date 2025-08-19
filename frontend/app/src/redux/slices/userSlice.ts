@@ -1,4 +1,4 @@
-import {createSlice} from '@reduxjs/toolkit'
+import {createSlice, PayloadAction} from '@reduxjs/toolkit'
 
 import {createAppAsyncThunk} from '../utils'
 import {UserAPI} from '../../api/user'
@@ -15,6 +15,10 @@ export type User = {
     is_active: boolean
 }
 
+export interface DetailUser extends User {
+    is_installer: boolean
+}
+
 type CUD = {
     loading: boolean,
     error: string,
@@ -25,14 +29,28 @@ type CUD = {
     }
 }
 
+type Detail = {
+    loading: boolean,
+    error: string,
+    data: DetailUser | null
+}
+
 
 type InitialState = {
-    CUDUser: CUD
+    detail: Detail
+    CUD: CUD
 }
 
 
 const initialState: InitialState = {
-    CUDUser: {
+
+    detail: {
+        loading: false,
+        error: '',
+        data: null
+    },
+
+    CUD: {
         loading: false,
         error: '',
         success: {
@@ -47,24 +65,28 @@ const initialState: InitialState = {
 const UserSlice = createSlice({
     name: 'user',
     initialState: initialState,
-    reducers: {},
+    reducers: {
+        clearDetailUserReducer: (state: InitialState, action: PayloadAction) => {
+            state.detail.data = null
+        }
+    },
     extraReducers: builder => {
         builder.addCase(createUser.pending, (state, action) => {
-            state.CUDUser.loading = true
+            state.CUD.loading = true
         })
         builder.addCase(createUser.fulfilled, (state, action) => {
-            state.CUDUser.loading = false
+            state.CUD.loading = false
             if (action.payload.code === 422) {
-                state.CUDUser.error = action.payload.data.detail[0].msg
-                state.CUDUser.success = {
+                state.CUD.error = action.payload.data.detail[0].msg
+                state.CUD.success = {
                     message: '',
                     user: null,
                     done: false
                 }
             } else if (action.payload.code === 409) {
                 if (action.payload.data.detail.detail[0] === 1062) {
-                    state.CUDUser.error = action.payload.data.detail.detail[1]
-                    state.CUDUser.success = {
+                    state.CUD.error = action.payload.data.detail.detail[1]
+                    state.CUD.success = {
                         message: '',
                         user: null,
                         done: false
@@ -72,20 +94,79 @@ const UserSlice = createSlice({
                 }
 
             } else if (action.payload.code === 200) {
-                state.CUDUser.error = ''
-                state.CUDUser.success = {
+                state.CUD.error = ''
+                state.CUD.success = {
                     message: 'User successfully created!',
                     user: action.payload.data,
                     done: true
                 }
             } else {
-                state.CUDUser.error = 'Fatal error!'
-                state.CUDUser.success = {
+                state.CUD.error = 'Fatal error!'
+                state.CUD.success = {
                     message: '',
                     user: null,
                     done: false
                 }
-                console.log(action.payload)
+            }
+        })
+        builder.addCase(updateUser.pending, (state, action) => {
+            state.CUD.loading = true
+        })
+        builder.addCase(updateUser.fulfilled, (state, action) => {
+            state.CUD.loading = false
+            if (action.payload.code === 422) {
+                state.CUD.error = action.payload.data.detail[0].msg
+                state.CUD.success = {
+                    message: '',
+                    user: null,
+                    done: false
+                }
+            } else if (action.payload.code === 409) {
+                // @ts-ignore
+                if (typeof action.payload.data.detail.detail === Array) {
+                    if (action.payload.data.detail.detail[0] === 1062) {
+                        state.CUD.error = action.payload.data.detail.detail[1]
+                        state.CUD.success = {
+                            message: '',
+                            user: null,
+                            done: false
+                        }
+                    }
+                } else {
+                    state.CUD.error = action.payload.data.detail.msg
+                    state.CUD.success = {
+                        message: '',
+                        user: null,
+                        done: false
+                    }
+                }
+
+
+            } else if (action.payload.code === 200) {
+                state.CUD.error = ''
+                state.CUD.success = {
+                    message: 'User successfully updated!',
+                    user: action.payload.data,
+                    done: true
+                }
+            } else {
+                state.CUD.error = 'Fatal error!'
+                state.CUD.success = {
+                    message: '',
+                    user: null,
+                    done: false
+                }
+            }
+        })
+        builder.addCase(detailUser.pending, (state, action) => {
+            state.detail.loading = true
+        })
+        builder.addCase(detailUser.fulfilled, (state, action) => {
+            state.detail.loading = false
+            console.log(action.payload)
+            if (action.payload.code === 200) {
+                state.detail.error = ''
+                state.detail.data = action.payload.data
             }
         })
     }
@@ -100,12 +181,46 @@ type CreateUser = {
     group_id: number,
 }
 
+interface UpdateUser extends CreateUser {
+    user_id: number
+    is_installer: boolean
+}
+
+export const detailUser = createAppAsyncThunk(
+    'detailUser',
+    async (id: number) => {
+        return await UserAPI.detail(id)
+    }
+)
+
 export const createUser = createAppAsyncThunk(
     'createUser',
     async (data: CreateUser) => {
-        return await UserAPI.create(data.username, data.group_id, data.email, data.phone, data.description)
+        return await UserAPI.create(
+            data.username,
+            data.group_id,
+            data.email,
+            data.phone,
+            data.description
+        )
+    }
+)
+
+export const updateUser = createAppAsyncThunk(
+    'updateUser',
+    async (data: UpdateUser) => {
+        return await UserAPI.update(data.user_id,
+            data.username,
+            data.group_id,
+            data.email,
+            data.phone,
+            data.description,
+            data.is_installer
+        )
     }
 )
 
 
 export default UserSlice.reducer
+
+export const {clearDetailUserReducer,} = UserSlice.actions

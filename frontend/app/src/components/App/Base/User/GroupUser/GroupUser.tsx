@@ -30,7 +30,7 @@ const GroupUser = ({user, isOpen}: PropsType) => {
                     <ListItemText primary={user.username}/>
                     <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                                   onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
-                        <ActionUserMenu/>
+                        <ActionUserMenu user={user}/>
                     </ListItemIcon>
                 </ListItemButton>
             </List>

@@ -79,7 +79,7 @@ class UserService(BaseService):
             structure_group = await GroupService.get_structure_group(connection, user.group)
 
             user = {
-                'id': 4,
+                'id': user_id,
                 'username': user.username,
                 'email': user.email,
                 'phone': user.phone,
@@ -87,6 +87,7 @@ class UserService(BaseService):
                 'sip': user.sip,
                 'is_active': user.is_active,
                 'is_installer': user.is_installer,
+                'group_id': user.group_id,
                 'group': structure_group
             }
 

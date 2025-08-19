@@ -1,6 +1,6 @@
 import axios, {AxiosInstance, AxiosResponse} from 'axios'
 import Cookies from 'js-cookie'
-import {User} from '../redux/slices/userSlice';
+import {DetailUser, User} from '../redux/slices/userSlice';
 
 const apiClient: AxiosInstance = axios.create({
     baseURL: `${process.env.REACT_APP_API_ENDPOINT}user`,
@@ -39,6 +39,19 @@ export const UserAPI = {
             return {success: 0, code: error.response.status, data: error.response.data}
         }
     },
+
+    async detail(id: number) {
+        try {
+            const response: AxiosResponse<DetailUser> = await apiClient.get(
+                `/detail/${id}`,
+                {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
+            )
+            return {success: 1, code: response.status, data: response.data}
+        } catch (error: any) {
+            return {success: 0, code: error.response.status, data: error.response.data}
+        }
+    },
+
     async create(username: string, group_id: number, email: string, phone: string, description: string) {
         try {
             let data: any = {username: username, group_id: group_id}
@@ -47,6 +60,29 @@ export const UserAPI = {
             if (description !== '') data['description'] = description
             const response: AxiosResponse<User> = await apiClient.post(
                 '/create/',
+                data,
+                {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
+            )
+            return {success: 1, code: response.status, data: response.data}
+        } catch (error: any) {
+            return {success: 0, code: error.response.status, data: error.response.data}
+        }
+    },
+    async update(
+        user_id: number,
+        username: string,
+        group_id: number,
+        email: string,
+        phone: string,
+        description: string,
+        is_installer: boolean) {
+        try {
+            let data: any = {username: username, group_id: group_id, is_installer: is_installer}
+            if (email !== '') data['email'] = email
+            if (phone !== '') data['phone'] = phone
+            if (description !== '') data['description'] = description
+            const response: AxiosResponse<User> = await apiClient.put(
+                `/update/${user_id}`,
                 data,
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
