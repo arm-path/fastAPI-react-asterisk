@@ -1,11 +1,22 @@
+from typing import List
+
 from pydantic import BaseModel
 
+from app.devices.schemas import BaseDeviceSchema
+from app.users.schemas import BaseDetailSchema
 
-class DetailGroupSchema(BaseModel):
+
+class BaseGroupSchema(BaseModel):
     id: int
     title: str
     logical_address: int
-    group_id: int | None = None
+    group_id: int | None
+
+
+class DetailGroupSchema(BaseGroupSchema):
+    devices: List[BaseDeviceSchema]
+    users: List[BaseDetailSchema]
+    groups: List[BaseGroupSchema]
 
 
 class CreateGroupSchema(BaseModel):

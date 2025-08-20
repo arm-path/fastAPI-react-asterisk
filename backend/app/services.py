@@ -88,7 +88,8 @@ class BaseService:
                    options: List[Any] = [],
                    ordering: ColumnElement = None,
                    errors: Dict[int, str] | None = {},
-                   is_paginate: bool = False):
+                   is_paginate: bool = False,
+                   result_unique: bool = False):
         try:
             query = select(model).where(*conditions).options(*options).order_by(ordering)
             if is_paginate:
@@ -100,6 +101,8 @@ class BaseService:
         except Exception as e:
             print('Unhandled exception:', e)  # TODO: Log in production.
             raise GeneralDatabaseErrorException('For details, please refer to the log file.')
+        if result_unique:
+            return obj.scalars().unique().all()
         return obj.scalars().all()
 
     @classmethod

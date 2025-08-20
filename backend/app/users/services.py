@@ -66,7 +66,7 @@ class UserService(BaseService):
     async def detail_user(cls, user_id: int, myself: bool = True):
         async with session() as connection:
             conditions = [User.id == user_id]
-            options = [defer(User.password), selectinload(User.group)]
+            options = [defer(User.password)]
             user = await cls.detail(connection, User, conditions, options)
             if not user:
                 raise ObjectNotFoundException('User not found.')
@@ -75,8 +75,6 @@ class UserService(BaseService):
                 if not user.is_active:
                     raise NotRegisteredUserException
                 sip_data = await cls.detail(connection, Auths, [Auths.id == user.sip])
-
-            structure_group = await GroupService.get_structure_group(connection, user.group)
 
             user = {
                 'id': user_id,

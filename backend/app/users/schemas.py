@@ -5,6 +5,16 @@ from pydantic import BaseModel, field_validator, model_validator
 from app.validators import email_validator, phone_validator, password_validator
 
 
+class BaseUserSchema(BaseModel):
+    id: int
+    username: str
+
+
+class BaseDetailSchema(BaseUserSchema):
+    email: str | None = None
+    phone: str | None = None
+
+
 class CreateUserSchema(BaseModel):
     username: str
     group_id: int

@@ -5,8 +5,9 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
 
+
 if TYPE_CHECKING:
-    from app.users.models import User
+    from app.users.models import User, UserGroupAssociation
     from app.devices.models import Device
 
 
@@ -22,9 +23,9 @@ class Group(Base):
     logical_address: Mapped[int] = mapped_column(Integer, nullable=False)
     group_id: Mapped[int | None] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'), nullable=True)
 
-    group = relationship('Group', remote_side=[id], backref='sub_groups')
-    users: Mapped[List['User']] = relationship(back_populates='group')
+    group = relationship('Group', remote_side=[id], backref='groups')
     devices: Mapped[List['Device']] = relationship(back_populates='group')
+    users: Mapped[List['User']] = relationship(secondary='association_table', back_populates='groups')
 
     def __str__(self):
         return self.title

@@ -3,6 +3,11 @@ from typing import Optional
 from pydantic import BaseModel, IPvAnyAddress
 
 
+class BaseDeviceSchema(BaseModel):
+    id: int
+    title: str
+
+
 class CreateUpdateModelSchema(BaseModel):
     title: str
 

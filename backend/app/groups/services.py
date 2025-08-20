@@ -1,6 +1,6 @@
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from sqlalchemy.orm import selectinload, joinedload
 
 from app.database import session
 from app.devices.models import Device
@@ -12,62 +12,22 @@ from app.users.models import User
 
 
 class GroupService(BaseService):
+
     @classmethod
-    async def list_group(cls, group_id: int | None = None, search_string: str | None = None):
-        async with (session() as connection):
-            if group_id:
-                conditions = [Group.id == group_id]
-            elif search_string:
-                conditions = [Group.title.contains(search_string)]
-            else:
-                conditions = [Group.group_id == None]
+    async def list_group(cls, connection: AsyncSession):
+        conditions = [Group.group_id == None]
+        return await cls.list(connection, Group, conditions, result_unique=True)
 
-            options = [
-                selectinload(Group.users).load_only(User.id, User.username),
-                selectinload(Group.devices).load_only(Device.id, Device.title)
-            ]
-            initial_groups = await cls.list(connection, Group, conditions, options)
-
-            if search_string:
-                list_groups = []
-                for group in initial_groups:
-                    parent_group = group
-                    structure = None
-                    while parent_group.group_id:
-                        if structure is None:
-                            structure = [{'id': parent_group.id, 'title': parent_group.title, }]
-
-                        conditions = [Group.id == parent_group.group_id]
-                        parent = await cls.detail(connection, Group, conditions)
-
-                        full_structure = {
-                            'id': parent.id,
-                            'title': parent.title,
-                            'logical_address': parent.logical_address,
-                            'groups': structure,
-                            'users': parent.users,
-                            'devices': parent.devices
-                        }
-
-                        structure = full_structure
-                        parent_group = parent
-                    list_groups.append(structure)
-                return list_groups
-            else:
-                async def build_structure(group):
-                    sub_groups = await cls.list(connection, Group, [Group.group_id == group.id], options)
-                    return {
-                        'id': group.id,
-                        'title': group.title,
-                        'logical_address': group.logical_address,
-                        'users': group.users,
-                        'devices': group.devices,
-                        'groups': [await build_structure(sub_group) for sub_group in sub_groups]
-                    }
-
-                list_groups = [await build_structure(group) for group in initial_groups]
-
-            return list_groups
+    @classmethod
+    async def detail_group(cls, connection: AsyncSession, group_id: int):
+        conditions = [Group.id == group_id]
+        options = [
+            selectinload(Group.devices).load_only(Device.id, Device.title),
+            selectinload(Group.groups),
+            joinedload(Group.users).load_only(User.id, User.username, User.email, User.phone),
+        ]
+        groups = await cls.list(connection, Group, conditions, options, result_unique=True)
+        return groups
 
     @classmethod
     async def create_group(cls, data: CreateGroupSchema) -> DetailGroupSchema:
