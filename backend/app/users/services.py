@@ -81,12 +81,10 @@ class UserService(BaseService):
                 'username': user.username,
                 'email': user.email,
                 'phone': user.phone,
-                'description': user.description,
                 'sip': user.sip,
                 'is_active': user.is_active,
                 'is_installer': user.is_installer,
                 'group_id': user.group_id,
-                'group': structure_group
             }
 
             if myself and sip_data:

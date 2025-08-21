@@ -110,8 +110,7 @@ class BaseService:
                      session: AsyncSession,
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
-                     options: List[Any] = [],
-                     errors: Dict[int, str] | None = {}):
+                     options: List[Any] = []):
         try:
             obj = await session.execute(
                 select(model)

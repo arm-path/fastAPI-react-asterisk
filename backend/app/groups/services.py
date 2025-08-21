@@ -6,12 +6,16 @@ from app.database import session
 from app.devices.models import Device
 from app.exceptions import ObjectNotFoundException
 from app.groups.models import Group
-from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, DetailGroupSchema
+from app.groups.schemas import CreateGroupSchema, UpdateGroupSchema, BaseGroupSchema
 from app.services import BaseService
 from app.users.models import User
 
 
 class GroupService(BaseService):
+    errors = {
+        1452: 'Parent group id does not  exist',
+        1062: 'Group and logical address must be unique.'
+    }
 
     @classmethod
     async def list_group(cls, connection: AsyncSession):
@@ -30,65 +34,33 @@ class GroupService(BaseService):
         return groups
 
     @classmethod
-    async def create_group(cls, data: CreateGroupSchema) -> DetailGroupSchema:
-        async with session() as connection:
-            errors = {
-                1452: 'There is no parent group with the passed id.',
-                1062: 'Duplicate entry.Keep the group and logical address unique.'
-            }
-            await cls.create(connection, Group, data.model_dump(), errors)
-            created_group = await connection.execute(select(Group).order_by(Group.id.desc()).limit(1))
-            return created_group.scalar_one_or_none()
+    async def create_group(cls, connection: AsyncSession, data: CreateGroupSchema) -> BaseGroupSchema:
+        await cls.create(connection, Group, data.model_dump(), cls.errors)
+        result_query = await connection.execute(select(Group).order_by(Group.id.desc()).limit(1))
+        created_group: BaseGroupSchema | None = result_query.scalar_one_or_none()
+        if not created_group:
+            raise ObjectNotFoundException('Group does not exist.')
+        return created_group
 
     @classmethod
-    async def update_group(cls, group_id: int, data: UpdateGroupSchema) -> DetailGroupSchema:
-        async with session() as connection:
-            values = {k: v for k, v in data.model_dump().items() if v is not None}
-            conditions = [Group.id == group_id]
-            errors = {
-                1452: 'There is no parent group with the passed id.',
-                1062: 'Duplicate entry.Keep the group and logical address unique.'
-            }
+    async def update_group(cls, connection: AsyncSession, group_id: int, data: UpdateGroupSchema) -> BaseGroupSchema:
+        values = {k: v for k, v in data.model_dump().items() if v is not None}
+        conditions = [Group.id == group_id]
 
-            await cls.update(connection, Group, conditions, values, errors)
-            updated_group = await cls.detail(connection, Group, conditions)
+        await cls.update(connection, Group, conditions, values, cls.errors)
+        updated_group: BaseGroupSchema | None = await cls.detail(connection, Group, conditions)
 
-            if not updated_group:
-                raise ObjectNotFoundException('The group does not exist.')
+        if not updated_group:
+            raise ObjectNotFoundException('Group does not exist.')
 
-            return updated_group
+        return updated_group
 
     @classmethod
-    async def delete_group(cls, group_id: int):
-        async with session() as connection:
-            conditions = [Group.id == group_id]
-            deleted_group = await cls.detail(connection, Group, conditions)
-            if not deleted_group:
-                raise ObjectNotFoundException('The group does not exist.')
+    async def delete_group(cls, connection: AsyncSession, group_id: int) -> BaseGroupSchema:
+        conditions = [Group.id == group_id]
+        deleted_group = await cls.detail(connection, Group, conditions)
+        if not deleted_group:
+            raise ObjectNotFoundException('Group does not exist.')
 
-            await cls.delete(connection, Group, conditions)
-            return deleted_group
-
-    @classmethod
-    async def get_structure_group(cls, connection: AsyncSession, group: Group):
-        structure_group = {'id': group.id, 'title': group.title, 'parent': {}}
-        subgroup = structure_group
-        current_group_id = group.group_id
-
-        while current_group_id is not None:
-            model_group = await cls.detail(connection, Group, [Group.id == current_group_id])
-
-            if model_group is None:
-                break
-
-            new_subgroup = {
-                'id': model_group.id,
-                'title': model_group.title,
-                'parent': None if model_group.group_id is None else {}
-            }
-
-            subgroup['parent'] = new_subgroup
-            current_group_id = model_group.group_id
-            subgroup = new_subgroup
-
-        return structure_group
+        await cls.delete(connection, Group, conditions)
+        return deleted_group
