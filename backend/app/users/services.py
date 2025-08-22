@@ -1,20 +1,20 @@
-from time import sleep
-from typing import Literal, Annotated
+from typing import Annotated
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
+from fastapi_pagination import Page
 from sqlalchemy import select
-from sqlalchemy.orm import defer, selectinload
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer, joinedload
 
 from app.asterisk.models import Auths
 from app.asterisk.services import AsteriskService
-from app.database import session
+from app.database import session, get_connection_db
 from app.exceptions import (ObjectNotFoundException,
                             ErrorChangingReservedDataException,
                             UserRegistrationErrorException,
                             NotRegisteredUserException,
                             AccessDeniedException, LoginErrorException)
-from app.groups.services import GroupService
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
 from app.security import create_access_token, check_access_token, get_password_hash, verify_password
@@ -26,7 +26,7 @@ from app.users.schemas import (CreateUserSchema,
                                UpdateUserSchema,
                                RegistrationUserSchema,
                                RegistrationPasswordSchema,
-                               TokenSchema)
+                               TokenSchema, ListUserSchema)
 from app.validators import email_validator
 
 
@@ -34,67 +34,58 @@ class UserService(BaseService):
 
     @classmethod
     async def list_user(cls,
+                        connection: AsyncSession,
                         username: str | None,
                         email: str | None,
                         phone: str | None,
-                        is_active: bool | None,
-                        group_id: int | None,
-                        ordering: Literal['id', 'username'] | None
-                        ):
-        async with session() as connection:
-            conditions = []
-            if username:
-                conditions.append(User.username.like(f'%{username}%'))
-            if email:
-                conditions.append(User.email.like(f'%{email}%'))
-            if phone:
-                conditions.append(User.phone.like(f'%{phone}%'))
-            if is_active:
-                conditions.append(User.is_active == is_active)
-            if group_id:
-                conditions.append(User.group_id == group_id)
-            if ordering == 'username':
-                ordering = User.username
-            else:
-                ordering = User.id
-            options = [defer(User.password), selectinload(User.group)]
-            users = await cls.list(connection, User, conditions, options, ordering, is_paginate=True)
+                        is_active: bool | None) -> Page[ListUserSchema]:
+        conditions = []
+        if username:
+            conditions.append(User.username.like(f'%{username}%'))
+        if email:
+            conditions.append(User.email.like(f'%{email}%'))
+        if phone:
+            conditions.append(User.phone.like(f'%{phone}%'))
+        if is_active:
+            conditions.append(User.is_active == is_active)
+        options = [defer(User.password)]
+        users = await cls.list(connection, User, conditions, options, is_paginate=True)
 
-            return users
+        return users
 
     @classmethod
-    async def detail_user(cls, user_id: int, myself: bool = True):
-        async with session() as connection:
-            conditions = [User.id == user_id]
-            options = [defer(User.password)]
-            user = await cls.detail(connection, User, conditions, options)
-            if not user:
-                raise ObjectNotFoundException('User not found.')
+    async def detail_user(cls, connection: AsyncSession, user_id: int, me: bool = True) -> DetailUserSchema:
+        conditions = [User.id == user_id]
+        options = [defer(User.password), joinedload(User.groups), ]
 
-            if myself:
-                if not user.is_active:
-                    raise NotRegisteredUserException
-                sip_data = await cls.detail(connection, Auths, [Auths.id == user.sip])
+        user = await cls.detail(connection, User, conditions, options, result_unique=True)
 
-            user = {
-                'id': user_id,
-                'username': user.username,
-                'email': user.email,
-                'phone': user.phone,
-                'sip': user.sip,
-                'is_active': user.is_active,
-                'is_installer': user.is_installer,
-                'group_id': user.group_id,
-            }
+        if not user:
+            raise ObjectNotFoundException('User not found.')
 
-            if myself and sip_data:
-                user['sip'] = {
-                    'id': sip_data.id,
-                    'username': sip_data.username,
-                    'password': sip_data.password
-                }
+        if me:
+            if not user.is_active:
+                raise NotRegisteredUserException
 
-            return user
+        sip_data = await cls.detail(connection, Auths, [Auths.id == user.sip])
+        user_dict = {k: v for k, v in user.__dict__.items() if k != '_sa_instance_state'}
+
+        user_dict['sip'] = {
+            'id': sip_data.id,
+            'username': sip_data.username,
+            'password': sip_data.password
+        } if sip_data else user_dict['sip']
+
+        user_dict['groups'] = [
+            {
+                'id': group.id,
+                'title': group.title,
+                'logical_address': group.logical_address,
+                'group_id': group.group_id
+            } for group in user.groups
+        ]
+
+        return DetailUserSchema(**user_dict)
 
     @classmethod
     async def create_user(cls, data: CreateUserSchema) -> DetailUserSchema:
@@ -210,18 +201,19 @@ class UserService(BaseService):
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl='user/authentication/')
 
 
-async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_user(connection: Annotated[AsyncSession, Depends(get_connection_db)],
+                           token: Annotated[str, Depends(oauth2_scheme)]) -> DetailUserSchema:
     user_id = check_access_token(
         token=token,
         pyload_key='user_id',
         secret_key=settings.user.authentication.key,
         algorithm=settings.user.authentication.algorithm
     )
-    user = await UserService.detail_user(user_id, myself=True)
+    user = await UserService.detail_user(connection, user_id, me=True)
     return user
 
 
-async def get_installer_user(current_user: Annotated[get_current_user, Depends(get_current_user)]):
-    if not current_user.get('is_installer', None):
+async def get_installer_user(current_user: Annotated[get_current_user, Depends(get_current_user)]) -> DetailUserSchema:
+    if not current_user.is_installer:
         raise AccessDeniedException
     return current_user

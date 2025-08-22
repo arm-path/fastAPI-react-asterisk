@@ -1,18 +1,36 @@
-from typing import Self
+from typing import Self, List
 
-from pydantic import BaseModel, field_validator, model_validator
+from pydantic import BaseModel, field_validator, model_validator, EmailStr, ConfigDict
 
+from app.asterisk.schemas import SipSchema
 from app.validators import email_validator, phone_validator, password_validator
 
 
 class BaseUserSchema(BaseModel):
     id: int
-    username: str
+    username: str | None
 
 
 class BaseDetailSchema(BaseUserSchema):
-    email: str | None = None
-    phone: str | None = None
+    email: EmailStr | None
+    phone: str | None
+
+
+class ListUserSchema(BaseDetailSchema):
+    is_active: bool
+    is_installer: bool
+
+
+class GroupSchema(BaseModel):
+    id: int
+    title: str
+    logical_address: int
+    group_id: int | None
+
+
+class DetailUserSchema(ListUserSchema):
+    sip: SipSchema | None
+    groups: List[GroupSchema]
 
 
 class CreateUserSchema(BaseModel):
@@ -58,17 +76,6 @@ class UpdateUserSchema(CreateUserSchema):
     @model_validator(mode='after')
     def check_registration_data(self) -> Self:
         return self
-
-
-class DetailUserSchema(BaseModel):
-    id: int
-    username: str
-    email: str | None = None
-    phone: str | None = None
-    description: str | None = None
-    group_id: int
-    sip: str | None = None
-    is_active: bool
 
 
 class RegistrationUserSchema(BaseModel):

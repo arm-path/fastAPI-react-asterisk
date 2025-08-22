@@ -110,14 +110,19 @@ class BaseService:
                      session: AsyncSession,
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
-                     options: List[Any] = []):
+                     options: List[Any] = [],
+                     result_unique: bool = False):
         try:
             obj = await session.execute(
                 select(model)
                 .where(*conditions)
                 .options(*options)
             )
-            obj = obj.scalar_one_or_none()
+
+            if result_unique:
+                return obj.unique().scalar_one_or_none()
+            else:
+                return obj.scalar_one_or_none()
         except ArgumentError as e:
             print('Unexpected arguments:', e)  # TODO: Log in production.
             raise GeneralDatabaseErrorException('For details, please refer to the log file.')
@@ -127,4 +132,3 @@ class BaseService:
         except Exception as e:
             print('Unhandled exception:', e)  # TODO: Log in production.
             raise GeneralDatabaseErrorException('For details, please refer to the log file.')
-        return obj
