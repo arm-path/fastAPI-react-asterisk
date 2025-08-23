@@ -1,6 +1,6 @@
 from typing import Self, List
 
-from pydantic import BaseModel, field_validator, model_validator, EmailStr, ConfigDict
+from pydantic import BaseModel, field_validator, model_validator, EmailStr
 
 from app.asterisk.schemas import SipSchema
 from app.validators import email_validator, phone_validator, password_validator
@@ -35,10 +35,10 @@ class DetailUserSchema(ListUserSchema):
 
 class CreateUserSchema(BaseModel):
     username: str
-    group_id: int
+    group_id: List[int]
     email: str | None = None
     phone: str | None = None
-    description: str | None = None
+    is_installer: bool | None = None
 
     @field_validator('email')
     @classmethod
@@ -60,22 +60,9 @@ class CreateUserSchema(BaseModel):
         else:
             raise ValueError('Incorrect phone number.')
 
-    @model_validator(mode='after')
-    def check_registration_data(self) -> Self:
-        if self.phone is None and self.email is None:
-            raise ValueError('To register a user, use email or phone. Specify one of the values.')
-        return self
-
 
 class UpdateUserSchema(CreateUserSchema):
-    username: str | None = None
-    group_id: int | None = None
-    description: str | None = None
-    is_installer: bool | None = None
-
-    @model_validator(mode='after')
-    def check_registration_data(self) -> Self:
-        return self
+    pass
 
 
 class RegistrationUserSchema(BaseModel):

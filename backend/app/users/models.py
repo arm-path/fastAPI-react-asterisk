@@ -29,5 +29,5 @@ class User(Base):
 
 class UserGroupAssociation(Base):
     __tablename__ = 'association_table'
-    user_id: Mapped[int] = mapped_column(ForeignKey('user.id'), primary_key=True)
-    group_id: Mapped[int] = mapped_column(ForeignKey('group.id'), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey('user.id', ondelete='CASCADE'), primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'), primary_key=True)

@@ -1,9 +1,9 @@
-from typing import Annotated
+from typing import Annotated, List
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from fastapi_pagination import Page
-from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, joinedload
 
@@ -14,13 +14,14 @@ from app.exceptions import (ObjectNotFoundException,
                             ErrorChangingReservedDataException,
                             UserRegistrationErrorException,
                             NotRegisteredUserException,
-                            AccessDeniedException, LoginErrorException)
+                            AccessDeniedException, LoginErrorException, ErrorAddedUserInGroupException,
+                            GeneralServerError)
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
 from app.security import create_access_token, check_access_token, get_password_hash, verify_password
 from app.services import BaseService
 from app.settings import settings
-from app.users.models import User
+from app.users.models import User, UserGroupAssociation
 from app.users.schemas import (CreateUserSchema,
                                DetailUserSchema,
                                UpdateUserSchema,
@@ -88,15 +89,30 @@ class UserService(BaseService):
         return DetailUserSchema(**user_dict)
 
     @classmethod
-    async def create_user(cls, data: CreateUserSchema) -> DetailUserSchema:
-        async with session() as connection:
-            errors = {1452: 'Unable to find group with the passed id.'}
-            await cls.create(connection, User, values=data.model_dump(), errors=errors)
+    async def create_user(cls, connection: AsyncSession, data: CreateUserSchema) -> DetailUserSchema:
+        values = data.model_dump()
+        group_ids: List[int] = values.pop('group_id', None)
 
-            user = await connection.execute(select(User).order_by(User.id.desc()).limit(1))
-            user = user.scalars().one_or_none()
+        try:
+            async with connection.begin():
+                user_id = await cls.create(connection, User, values, commit=False)
 
-            return user
+                user_groups = []
+                for group_id in group_ids:
+                    user_group = UserGroupAssociation(group_id=group_id, user_id=user_id[0])
+                    user_groups.append(user_group)
+
+                connection.add_all(user_groups)
+
+                await connection.commit()
+        except IntegrityError as e:
+            if e.orig.args[0] == 1452:
+                raise ErrorAddedUserInGroupException
+            raise GeneralServerError
+        except Exception:
+            raise GeneralServerError
+
+        return await cls.detail_user(connection, user_id)
 
     @classmethod
     async def update_user(cls, user_id: int, data: UpdateUserSchema):

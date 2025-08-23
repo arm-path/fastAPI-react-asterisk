@@ -10,6 +10,11 @@ GeneralDatabaseErrorException = lambda detail: HTTPException(
     detail={'msg': 'General database error.', 'detail': detail}
 )
 
+GeneralServerError = HTTPException(
+    status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+    detail={'msg': 'Server error. Contact the administrator.'}
+)
+
 DuplicationErrorException = lambda msg: HTTPException(
     status_code=status.HTTP_409_CONFLICT,
     detail={'msg': msg}
@@ -60,4 +65,9 @@ AccessDeniedException = HTTPException(
 LoginErrorException = lambda msg: HTTPException(
     status_code=status.HTTP_401_UNAUTHORIZED,
     detail={'msg': msg}
+)
+
+ErrorAddedUserInGroupException = HTTPException(
+    status_code=status.HTTP_409_CONFLICT,
+    detail={'msg': 'Error added user in group, group for added not found.'}
 )

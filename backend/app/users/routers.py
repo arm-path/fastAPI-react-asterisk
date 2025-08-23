@@ -45,9 +45,11 @@ async def profile_user(current_user: Annotated[get_current_user, Depends(get_cur
 
 
 @router.post('/create/')
-async def create_user(  # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
-        data: CreateUserSchema) -> DetailUserSchema:
-    return await UserService.create_user(data=data)
+async def create_user(data: CreateUserSchema,
+                      # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                      connection: Annotated[AsyncSession, Depends(get_connection_db)]
+                      ) -> DetailUserSchema:
+    return await UserService.create_user(connection, data)
 
 
 @router.put('/update/{user_id}')

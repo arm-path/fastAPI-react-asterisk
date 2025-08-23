@@ -16,21 +16,21 @@ router = APIRouter(
 
 @router.get('/list/')
 async def list_group(
-        installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+        # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
         connection: AsyncSession = Depends(get_connection_db)) -> List[BaseGroupSchema]:
     return await GroupService.list_group(connection)
 
 
 @router.get('/detail/{group_id}')
 async def detail_group(group_id: int,
-                       installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                       # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                        connection: AsyncSession = Depends(get_connection_db)) -> List[DetailGroupSchema]:
     return await GroupService.detail_group(connection, group_id)
 
 
 @router.post('/create/')
 async def create_group(data: CreateGroupSchema,
-                       installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                       # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                        connection: AsyncSession = Depends(get_connection_db)) -> BaseGroupSchema:
     return await GroupService.create_group(connection, data)
 
@@ -38,13 +38,13 @@ async def create_group(data: CreateGroupSchema,
 @router.put('/update/{group_id}')
 async def update_group(group_id: int,
                        data: UpdateGroupSchema,
-                       installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                       # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                        connection: AsyncSession = Depends(get_connection_db)) -> BaseGroupSchema:
     return await GroupService.update_group(connection, group_id, data)
 
 
 @router.delete('/delete/{group_id}')
 async def delete_group(group_id: int,
-                       installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                       # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                        connection: AsyncSession = Depends(get_connection_db)) -> BaseGroupSchema:
     return await GroupService.delete_group(connection, group_id)
