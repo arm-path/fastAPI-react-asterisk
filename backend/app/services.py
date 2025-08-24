@@ -45,12 +45,16 @@ class BaseService:
                      model: Type[Base],
                      conditions: List[Union[ColumnElement, Any]],
                      values: Dict[str, Optional[Any]],
-                     errors: Dict[int, str] | None = {}):
+                     errors: Dict[int, str] | None = {},
+                     commit: bool = True):
         try:
             values = {k: v for k, v in values.items() if v is not None}
             await session.execute(update(model).where(*conditions).values(**values))
-            await session.commit()
+            if commit:
+                await session.commit()
+
         except IntegrityError as e:
+
             if e.orig.args[0] == 1452 and errors.get(1062, None):  # ForeignKey Exception.
                 raise ErNOReferenceRowException(errors.get(1452))
             if e.orig.args[0] == 1062 and errors.get(1062, None):  # Unique Exception.

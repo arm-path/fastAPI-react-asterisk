@@ -1,8 +1,9 @@
-from typing import Annotated, List
+from typing import Annotated, List, Literal
 
 from fastapi import Depends
 from fastapi.security import OAuth2PasswordRequestForm, OAuth2PasswordBearer
 from fastapi_pagination import Page
+from sqlalchemy import select, delete
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, joinedload
@@ -11,11 +12,10 @@ from app.asterisk.models import Auths
 from app.asterisk.services import AsteriskService
 from app.database import session, get_connection_db
 from app.exceptions import (ObjectNotFoundException,
-                            ErrorChangingReservedDataException,
                             UserRegistrationErrorException,
                             NotRegisteredUserException,
                             AccessDeniedException, LoginErrorException, ErrorAddedUserInGroupException,
-                            GeneralServerError)
+                            DuplicationErrorException, ErrorChangingReservedDataException)
 from app.mail.services import send_mail
 from app.mail.templates import confirmation_registration
 from app.security import create_access_token, check_access_token, get_password_hash, verify_password
@@ -90,62 +90,83 @@ class UserService(BaseService):
 
     @classmethod
     async def create_user(cls, connection: AsyncSession, data: CreateUserSchema) -> DetailUserSchema:
+        user_id = await cls.create_or_update(data, connection, 'create')
+        return await cls.detail_user(connection, user_id, me=False)
+
+    @classmethod
+    async def update_user(cls, connection: AsyncSession, user_id: int, data: UpdateUserSchema) -> DetailUserSchema:
+        user = await cls.detail(connection, User, [User.id == user_id])
+        if not user:
+            raise ObjectNotFoundException('The user does not exist.')
+
+        if user.is_active:
+            if user.email and data.email and data.email != user.email:
+                raise ErrorChangingReservedDataException(
+                    'The user is already registered. Not possible  change  email.'
+                )
+            if user.phone and data.phone and data.phone != user.phone:
+                raise ErrorChangingReservedDataException(
+                    'The user is already registered. Not possible  change  phone.'
+                )
+        await connection.close()
+        await cls.create_or_update(data, connection, 'update', user_id)
+        return await cls.detail_user(connection, user_id, me=False)
+
+    @classmethod
+    async def create_or_update(cls,
+                               data: CreateUserSchema | UpdateUserSchema,
+                               connection: AsyncSession,
+                               action: Literal['create', 'update'],
+                               user_id: int | None = None) -> int:
+
         values = data.model_dump()
         group_ids: List[int] = values.pop('group_id', None)
 
         try:
             async with connection.begin():
-                user_id = await cls.create(connection, User, values, commit=False)
+
+                if action == 'create':
+                    user_id = await cls.create(connection, User, values, commit=False)
+                    user_id = user_id[0]
+                if action == 'update':
+                    await cls.update(connection, User, [User.id == user_id], values, commit=False)
+                    existing_association_by_user = await connection.execute(
+                        select(UserGroupAssociation).where(UserGroupAssociation.user_id == user_id)
+                    )
+                    existing_association_by_user = existing_association_by_user.scalars().all()
+                    existing_group_ids = {assoc.group_id for assoc in existing_association_by_user}
+
+                    new_group_ids = set(group_ids)
+                    group_ids = list(new_group_ids - existing_group_ids)
+                    need_remove_group_ids = existing_group_ids - new_group_ids
+                    if need_remove_group_ids:
+                        await connection.execute(
+                            delete(UserGroupAssociation).where(
+                                UserGroupAssociation.user_id == user_id,
+                                UserGroupAssociation.group_id.in_(need_remove_group_ids)
+                            )
+                        )
 
                 user_groups = []
                 for group_id in group_ids:
-                    user_group = UserGroupAssociation(group_id=group_id, user_id=user_id[0])
+                    user_group = UserGroupAssociation(group_id=group_id, user_id=user_id)
                     user_groups.append(user_group)
 
                 connection.add_all(user_groups)
 
-                await connection.commit()
         except IntegrityError as e:
             if e.orig.args[0] == 1452:
                 raise ErrorAddedUserInGroupException
-            raise GeneralServerError
-        except Exception:
-            raise GeneralServerError
+            if e.orig.args[0] == 1062:
+                raise DuplicationErrorException('Duplication entry email or phone. Email or phone already exists')
+        except Exception as error:
+            raise error
 
-        return await cls.detail_user(connection, user_id)
-
-    @classmethod
-    async def update_user(cls, user_id: int, data: UpdateUserSchema):
-        async with session() as connection:
-            user = await cls.detail(connection, User, [User.id == user_id])
-            if not user:
-                raise ObjectNotFoundException('The user does not exist.')
-            if user.is_active:
-                if user.email and data.email and data.email != user.email:
-                    raise ErrorChangingReservedDataException(
-                        'Error setting email. User registration data cannot be violated after account activation.'
-                    )
-                if user.phone and data.phone and data.phone != user.phone:
-                    raise ErrorChangingReservedDataException(
-                        'Error setting phone. User registration data cannot be violated after account activation.'
-                    )
-
-            values = {k: v for k, v in data.model_dump().items() if v is not None}
-            await cls.update(connection, User, [User.id == user_id], values)
-
-            return await cls.detail(connection, User, [User.id == user_id])
+        return user_id
 
     @classmethod
-    async def delete_user(cls, user_id: int):
-        async with session() as connection:
-            user = await cls.delete(connection, User, [User.id == user_id])
-
-            if not user:
-                raise ObjectNotFoundException('The user does not exist.')
-
-            await cls.detail(session, User, [User.id == user_id])
-
-            return user
+    async def delete_user(cls, connection: AsyncSession, user_id: int) -> None:
+        await cls.delete(connection, User, [User.id == user_id])
 
     @classmethod
     async def registration(cls, data: RegistrationUserSchema):

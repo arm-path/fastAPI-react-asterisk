@@ -1,6 +1,6 @@
 from typing import Optional, Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, status
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi_pagination import Page
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -12,7 +12,7 @@ from app.users.schemas import (CreateUserSchema,
                                RegistrationUserSchema,
                                RegistrationPasswordSchema,
                                ListUserSchema)
-from app.users.services import UserService, get_current_user, get_installer_user
+from app.users.services import UserService, get_current_user
 
 router = APIRouter(
     prefix='/user',
@@ -22,7 +22,7 @@ router = APIRouter(
 
 @router.get('/list/')
 async def list_user(
-        installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+        # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
         connection: Annotated[AsyncSession, Depends(get_connection_db)],
         username: Optional[str] = None,
         email: str | None = None,
@@ -33,7 +33,7 @@ async def list_user(
 
 @router.get('/detail/{user_id}')
 async def detail_user(user_id: int,
-                      installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                      # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
                       connection: Annotated[AsyncSession, Depends(get_connection_db)],
                       ) -> DetailUserSchema:
     return await UserService.detail_user(connection, user_id, False)
@@ -53,16 +53,20 @@ async def create_user(data: CreateUserSchema,
 
 
 @router.put('/update/{user_id}')
-async def update_user(  # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
-        user_id: int,
-        data: UpdateUserSchema) -> DetailUserSchema:
-    return await UserService.update_user(user_id=user_id, data=data)
+async def update_user(user_id: int,
+                      data: UpdateUserSchema,
+                      # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                      connection: Annotated[AsyncSession, Depends(get_connection_db)]
+                      ) -> DetailUserSchema:
+    return await UserService.update_user(connection, user_id, data)
 
 
-@router.delete('/delete/{user_id}')
-async def delete_user(  # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
-        user_id: int) -> DetailUserSchema:
-    return await UserService.delete_user(user_id=user_id)
+@router.delete('/delete/{user_id}', status_code=status.HTTP_204_NO_CONTENT)
+async def delete_user(user_id: int,
+                      # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
+                      connection: Annotated[AsyncSession, Depends(get_connection_db)]
+                      ) -> None:
+    return await UserService.delete_user(connection, user_id)
 
 
 @router.post('/registration/')
