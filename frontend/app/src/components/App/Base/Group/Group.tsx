@@ -6,123 +6,91 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 import Collapse from '@mui/material/Collapse'
+import Backdrop from '@mui/material/Backdrop'
+import CircularProgress from '@mui/material/CircularProgress'
 import DomainIcon from '@mui/icons-material/Domain'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
-import Backdrop from '@mui/material/Backdrop'
-import CircularProgress from '@mui/material/CircularProgress'
-import {Alert, Box, Button} from '@mui/material'
 
-import {createdUpdatedReducer, getListGroup, StructureGroup} from '../../../../redux/slices/groupSlice'
+import {detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
-import {groupFormSelector, groupSelector} from '../../../../redux/selectors'
 import ActionMenu from './ActionMenu/ActionMenu'
-import DialogComponent from '../../Dialog/Dialog'
-import FormGroup from './FormGroup/FormGroup'
-import GroupUser, {UserInGroupType} from '../User/GroupUser/GroupUser'
-import GroupDevice, {DeviceInGroupType} from '../Device/GroupDevice/GroupDevice'
+import GroupUser from '../User/GroupUser/GroupUser'
+import GroupDevice from '../Device/GroupDevice/GroupDevice'
+import {UserInGroups} from '../../../../redux/slices/userSlice'
+import {DeviceInGroups} from '../../../../redux/slices/deviceSlice'
+import {entitiesGroupSelector, listGroupSelector, loadingGroupSelector} from '../../../../redux/selectors/GroupSelector'
 
 
 type PropsType = {
-    group: StructureGroup
+    group: DetailGroup
 }
 
 
 const GroupItem = ({group}: PropsType) => {
     const [open, setOpen] = useState(false)
-    const hasSubgroups = group.groups && group.groups.length > 0
+
+    const dispatch = useAppDispatch()
+    const entities = useSelector(entitiesGroupSelector)
+
+    const groups: DetailGroup[] = entities[group.id]?.groups || []
+    const users: UserInGroups[] = entities[group.id]?.users || []
+    const devices: DeviceInGroups[] = entities[group.id]?.devices || []
 
     const handleClick = () => {
-        if (hasSubgroups || group.users.length > 0 || group.devices.length > 0) {
-            setOpen(!open)
-        }
+        setOpen(!open)
+        if (!groups || groups.length === 0) dispatch(detailGroup(group.id))
     }
 
     return (
         <>
-            <ListItemButton onClick={handleClick} sx={{pl: 2}}>
-                {hasSubgroups ? (open ? <ArrowDropDownIcon/> : <ArrowRightIcon/>) : <div style={{width: 24}}/>}
-                <ListItemIcon>
-                    <DomainIcon/>
-                </ListItemIcon>
-                <ListItemText primary={group.title}/>
+            <ListItemButton onClick={handleClick}
+                            sx={{pl: 2, maxWidth: 350, display: 'flex', alignItems: 'center'}}>
+                {open ? <ArrowDropDownIcon/> : <ArrowRightIcon/>}
+                <ListItemIcon> <DomainIcon/> </ListItemIcon>
+                <ListItemText primary={group.title} sx={{margin: 0}}/>
                 <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                               onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
                     <ActionMenu group={group}/>
                 </ListItemIcon>
             </ListItemButton>
 
-
             <Collapse in={open} timeout='auto' unmountOnExit>
                 <List component='div' disablePadding sx={{pl: 4}}>
-                    {group.groups.map((subgroup: any) => (
+                    {groups.map((subgroup: any) => (
                         <GroupItem key={subgroup.id} group={subgroup}/>
                     ))}
                 </List>
             </Collapse>
 
-            {group.users.map((el: UserInGroupType) => <GroupUser user={el} isOpen={open}/>)}
-
-            {group.devices.map((el: DeviceInGroupType) => <GroupDevice device={el} isOpen={open}/>)}
-
+            {users.map((el: UserInGroups) => <GroupUser user={el} isOpen={open}/>)}
+            {devices.map((el: DeviceInGroups) => <GroupDevice device={el} isOpen={open}/>)}
         </>
     );
 };
 
 const Group = () => {
 
-    const group = useSelector(groupSelector)
+    const groups = useSelector(listGroupSelector)
+    const loading = useSelector(loadingGroupSelector)
     const dispatch = useAppDispatch()
 
     useEffect(() => {
-        dispatch(getListGroup())
+        dispatch(listGroup())
     }, [])
 
-    const [openDialog, setOpenDialog] = useState(false)
-
-    const formGroup = useSelector(groupFormSelector)
-
-    if (formGroup.success.done) {
-        if (openDialog) {
-            setOpenDialog(false)
-
-            dispatch(createdUpdatedReducer())
-            dispatch(getListGroup())
-        }
-    }
 
     return (
         <PageContainer>
-            <Backdrop sx={{color: '#fff'}} open={group.loading}>
+            <Backdrop sx={{color: '#fff'}} open={loading}>
                 <CircularProgress color='inherit'/>
             </Backdrop>
-            {formGroup.success.message &&
-                <Alert severity="success" sx={{marginBottom: '1rem'}}>
-                    {formGroup.success.message}
-                </Alert>
-            }
-            <Box sx={{textAlign: 'left'}}>
-                <Button onClick={() => setOpenDialog(true)} variant="outlined">
-                    Новая группа
-                </Button>
-            </Box>
 
-            <List sx={{width: '100%', maxWidth: 360}} component='nav'>
-                {group.structureGroups.map((group) => (
+            <List component='nav'>
+                {groups.map((group: DetailGroup) => (
                     <GroupItem key={group.id} group={group}/>
                 ))}
             </List>
-            <DialogComponent
-                open={openDialog}
-                handleClose={() => setOpenDialog(false)}
-                form={
-                    <FormGroup
-                        title=''
-                        logical_address={0}
-                        group_id={0}
-                        action='ADD'/>
-                }
-            />
         </PageContainer>
     );
 };

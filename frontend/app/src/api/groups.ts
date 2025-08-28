@@ -1,8 +1,7 @@
 import axios, {AxiosInstance, AxiosResponse} from 'axios'
 import Cookies from 'js-cookie'
 
-import {BaseGroup} from '../redux/slices/groupSlice'
-import {User} from '../redux/slices/userSlice';
+import {BaseGroup, DetailGroup} from '../redux/slices/groupSlice'
 
 
 const apiGroup: AxiosInstance = axios.create({
@@ -12,9 +11,18 @@ const apiGroup: AxiosInstance = axios.create({
 
 
 export const GroupApi = {
-    async getStructure() {
+    async list() {
         try {
-            const response = await apiGroup.get(`/list`)
+            const response: AxiosResponse<Array<BaseGroup>> = await apiGroup.get(`/list`)
+            return {success: 1, code: response.status, data: response.data}
+        } catch (error: any) {
+            return {success: 0, code: error.response.status, data: error.response.data}
+        }
+    },
+
+    async detail(group_id: number) {
+        try {
+            const response: AxiosResponse<Array<DetailGroup>> = await apiGroup.get(`/detail/${group_id}`)
             return {success: 1, code: response.status, data: response.data}
         } catch (error: any) {
             return {success: 0, code: error.response.status, data: error.response.data}
@@ -23,13 +31,9 @@ export const GroupApi = {
 
     async create(title: string, logical_address: number, group_id: number) {
         try {
-            let data;
-            if (group_id === 0) data = {title, logical_address}
-            else data = {title, logical_address, group_id}
-
             const response: AxiosResponse<BaseGroup> = await apiGroup.post(
                 `/create`,
-                data,
+                (group_id === 0) ? {title, logical_address} : {title, logical_address, group_id},
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
             return {success: 1, code: response.status, data: response.data}
@@ -37,10 +41,12 @@ export const GroupApi = {
             return {success: 0, code: error.response.status, data: error.response.data}
         }
     },
+
     async update(title: string, logical_address: number, group_id: number) {
         try {
-            const response: AxiosResponse<User> = await apiGroup.put(
-                `/update/${group_id}`, {title, logical_address},
+            const response: AxiosResponse<BaseGroup> = await apiGroup.put(
+                `/update/${group_id}`,
+                {title, logical_address},
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
             return {success: 1, code: response.status, data: response.data}
@@ -48,9 +54,10 @@ export const GroupApi = {
             return {success: 0, code: error.response.status, data: error.response.data}
         }
     },
+
     async delete(group_id: number) {
         try {
-            const response = await apiGroup.delete(
+            const response: AxiosResponse<BaseGroup> = await apiGroup.delete(
                 `/delete/${group_id}`,
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )

@@ -24,7 +24,7 @@ async def list_group(
 @router.get('/detail/{group_id}')
 async def detail_group(group_id: int,
                        # installer_user: Annotated[get_installer_user, Depends(get_installer_user)],
-                       connection: AsyncSession = Depends(get_connection_db)) -> List[DetailGroupSchema]:
+                       connection: AsyncSession = Depends(get_connection_db)) -> DetailGroupSchema:
     return await GroupService.detail_group(connection, group_id)
 
 

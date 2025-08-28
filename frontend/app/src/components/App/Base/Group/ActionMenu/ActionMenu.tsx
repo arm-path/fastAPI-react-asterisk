@@ -5,15 +5,15 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 
 import DialogComponent from '../../../Dialog/Dialog'
 import FormGroup from '../FormGroup/FormGroup'
-import {createdUpdatedReducer, getListGroup, StructureGroup} from '../../../../../redux/slices/groupSlice'
+import {DetailGroup} from '../../../../../redux/slices/groupSlice'
 import {useSelector} from 'react-redux'
-import {groupFormSelector} from '../../../../../redux/selectors'
 import {useAppDispatch} from '../../../../../redux/hooks'
 import FormUser from '../../User/FormUser/FormUser'
+import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector'
 
 
 type PropsType = {
-    group: StructureGroup
+    group: DetailGroup
 }
 
 
@@ -23,7 +23,7 @@ const ActionMenu = ({group}: PropsType) => {
     const [openDialog, setOpenDialog] = useState(false)
     const [form, setForm] = useState<ReactElement | null>(null)
 
-    const formGroup = useSelector(groupFormSelector)
+    const formGroup = useSelector(formGroupSelector)
     const dispatch = useAppDispatch()
 
 
@@ -86,14 +86,14 @@ const ActionMenu = ({group}: PropsType) => {
         setOpenDialog(false)
     }
 
-    if (formGroup.success.done) {
-        if (openDialog) {
-            setOpenDialog(false)
-
-            dispatch(createdUpdatedReducer())
-            dispatch(getListGroup())
-        }
-    }
+    // if (formGroup.success.done) {
+    //     if (openDialog) {
+    //         setOpenDialog(false)
+    //
+    //         dispatch(createdUpdatedReducer())
+    //         dispatch(listGroup())
+    //     }
+    // }
 
 
     return (

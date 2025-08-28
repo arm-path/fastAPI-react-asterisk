@@ -4,6 +4,16 @@ import {createAppAsyncThunk} from '../utils'
 import {UserAPI} from '../../api/user'
 
 
+export type BaseUser = {
+    username: string
+    email: string
+    phone: string
+}
+
+export interface UserInGroups extends BaseUser {
+    id: number
+}
+
 export type User = {
     id: number,
     username: string,

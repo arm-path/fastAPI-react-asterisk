@@ -1,10 +1,10 @@
 import {ChangeEvent, useState} from 'react'
 import {useSelector} from 'react-redux'
-import {Alert, Box, Button, Card, TextField, Typography} from '@mui/material'
+import {Box, Button, Card, TextField, Typography} from '@mui/material'
 
 import {createGroup, deleteGroup, updateGroup} from '../../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../../redux/hooks'
-import {groupFormSelector} from '../../../../../redux/selectors'
+import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector';
 
 
 type PropsType = {
@@ -22,7 +22,7 @@ const FormGroup = (props: PropsType) => {
 
     const dispatch = useAppDispatch()
 
-    const group = useSelector(groupFormSelector)
+    const group = useSelector(formGroupSelector)
 
     const handleSubmit = (e: any) => {
         e.preventDefault()
@@ -46,7 +46,7 @@ const FormGroup = (props: PropsType) => {
                 }
             </Typography>
 
-            {group.error && <Alert severity='error'>{group.error}</Alert>}
+            {/*{group.error && <Alert severity='error'>{group.error}</Alert>}*/}
 
             <br/>
 

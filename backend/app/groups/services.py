@@ -30,7 +30,7 @@ class GroupService(BaseService):
             selectinload(Group.groups),
             joinedload(Group.users).load_only(User.id, User.username, User.email, User.phone),
         ]
-        groups = await cls.list(connection, Group, conditions, options, result_unique=True)
+        groups = await cls.detail(connection, Group, conditions, options, result_unique=True)
         return groups
 
     @classmethod

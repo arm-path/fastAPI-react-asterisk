@@ -1,18 +1,10 @@
-import {createSlice, PayloadAction, Slice} from '@reduxjs/toolkit'
+import {createSlice, PayloadAction} from '@reduxjs/toolkit'
 
 import {GroupApi} from '../../api/groups'
 import {createAppAsyncThunk} from '../utils'
+import {UserInGroups} from './userSlice'
+import {DeviceInGroups} from './deviceSlice'
 
-
-type User = {
-    id: number
-    username: string
-}
-
-type Device = {
-    title: string
-    id: number
-}
 
 export type BaseGroup = {
     id: number
@@ -21,96 +13,98 @@ export type BaseGroup = {
     group_id: number
 }
 
-type Group = {
-    id: number
-    title: string
-    users: User[]
-    devices: Device[]
-    groups: Group[]
+export interface DetailGroup extends BaseGroup {
+    groups: Array<DetailGroup>
+    users: Array<UserInGroups>
+    devices: Array<DeviceInGroups>
 }
 
-export type StructureGroup = {
-    id: number
-    title: string
-    logical_address: number
-    users: User[]
-    devices: Device[]
-    groups: Group[]
-}
 
-type CreateGroup = {
+type CUDGroup = {
     loading: boolean
-    error: string
-    success: {
-        message: string,
-        group: BaseGroup | null
-        done: boolean
-    }
+    status: 'error' | 'success' | 'warning' | 'waiting'
+    message: string
+    detail: BaseGroup | null
 }
+
 
 type InitialState = {
-    structureGroups: StructureGroup[],
+    list: DetailGroup[],
+    entities: Record<number, DetailGroup>,
     loading: boolean,
-    CUDGroup: CreateGroup
+    CUDGroup: CUDGroup
 }
 
+
 const initialState: InitialState = {
-    structureGroups: [],
+    list: [],
+    entities: {},
     loading: true,
     CUDGroup: {
         loading: false,
-        error: '',
-        success: {
-            message: '',
-            group: null,
-            done: false
-        }
+        status: 'waiting',
+        message: '',
+        detail: null
     }
 
 }
 
 
-const groupSlice= createSlice({
+const groupSlice = createSlice({
     name: 'group',
     initialState,
     reducers: {
         createdUpdatedReducer: (state: InitialState, action: PayloadAction) => {
-            state.CUDGroup.success = {
-                message: state.CUDGroup.success.message,
-                group: state.CUDGroup.success.group,
-                done: false
-            }
+            // state.CUDGroup.success = {
+            //     message: state.CUDGroup.success.message,
+            //     group: state.CUDGroup.success.group,
+            //     done: false
+            // }
         },
     },
     extraReducers: (builder) => {
         builder
-            .addCase(getListGroup.pending, (state, action) => {
+            .addCase(listGroup.pending, (state) => {
                 state.loading = true
             })
-            .addCase(getListGroup.fulfilled, (state, action) => {
+            .addCase(listGroup.fulfilled, (state, action) => {
                 state.loading = false
-                if (action.payload.code === 200) state.structureGroups = action.payload.data
+                if (action.payload.code === 200) state.list = action.payload.data
             })
+
+            .addCase(detailGroup.pending, (state, action) => {
+                state.loading = true
+            })
+
+            .addCase(detailGroup.fulfilled, (state, action) => {
+                state.loading = false
+                if (action.payload.code === 200) {
+                    const group = action.payload.data
+                    state.entities[group.id] = group
+                }
+            })
+
+
             .addCase(createGroup.pending, (state, action) => {
                 state.CUDGroup.loading = true
             })
             .addCase(createGroup.fulfilled, (state, action) => {
                 state.CUDGroup.loading = false
                 if (action.payload.code >= 400 && action.payload.code < 500) {
-                    state.CUDGroup.error = action.payload.data.detail.msg
-                    state.CUDGroup.success = {
-                        message: '',
-                        group: null,
-                        done: false
-                    }
+                    // state.CUDGroup.error = action.payload.data.detail.msg
+                    // state.CUDGroup.success = {
+                    //     message: '',
+                    //     group: null,
+                    //     done: false
+                    // }
 
                 }
                 if (action.payload.code === 200) {
-                    state.CUDGroup.success = {
-                        message: 'The group was successfully created',
-                        group: action.payload.data,
-                        done: true
-                    }
+                    // state.CUDGroup.success = {
+                    //     message: 'The group was successfully created',
+                    //     group: action.payload.data,
+                    //     done: true
+                    // }
 
                 }
             })
@@ -121,20 +115,20 @@ const groupSlice= createSlice({
             .addCase(updateGroup.fulfilled, (state, action) => {
                 state.CUDGroup.loading = false
                 if (action.payload.code >= 400 && action.payload.code < 500) {
-                    state.CUDGroup.error = action.payload.data.detail.msg
-                    state.CUDGroup.success = {
-                        message: '',
-                        group: null,
-                        done: false
-                    }
+                    // state.CUDGroup.error = action.payload.data.detail.msg
+                    // state.CUDGroup.success = {
+                    //     message: '',
+                    //     group: null,
+                    //     done: false
+                    // }
 
                 }
                 if (action.payload.code === 200) {
-                    state.CUDGroup.success = {
-                        message: 'The group was successfully updated',
-                        group: action.payload.data,
-                        done: true
-                    }
+                    // state.CUDGroup.success = {
+                    //     message: 'The group was successfully updated',
+                    //     group: action.payload.data,
+                    //     done: true
+                    // }
 
                 }
             })
@@ -143,21 +137,26 @@ const groupSlice= createSlice({
                 state.CUDGroup.loading = true
             })
             .addCase(deleteGroup.fulfilled, (state, action) => {
-                state.CUDGroup.loading = false
-                state.CUDGroup.success = {
-                    message: 'The group was successfully deleted',
-                    group: null,
-                    done: true
-                }
+                // state.CUDGroup.loading = false
+                // state.CUDGroup.success = {
+                //     message: 'The group was successfully deleted',
+                //     group: null,
+                //     done: true
+                // }
             })
     }
 })
 
 
-export const getListGroup = createAppAsyncThunk(
+export const listGroup = createAppAsyncThunk(
     'group/list',
-    async () => {
-        return await GroupApi.getStructure()
+    async () => await GroupApi.list()
+)
+
+export const detailGroup = createAppAsyncThunk(
+    'group/detail',
+    async (group_id: number) => {
+        return await GroupApi.detail(group_id)
     }
 )
 

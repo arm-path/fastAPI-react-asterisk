@@ -1,6 +1,6 @@
 from typing import Optional, TYPE_CHECKING, List
 
-from sqlalchemy import String, ForeignKey
+from sqlalchemy import String, ForeignKey, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -13,8 +13,6 @@ class Model(Base):
     __tablename__ = 'model'
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str] = mapped_column(String(255), unique=True)
-    door_opening_code: Mapped[Optional[str]] = mapped_column(String(255))  # TODO: Accept python code and execute it.
-    identifier_entry_code: Mapped[Optional[str]] = mapped_column(String(255)) # TODO: Accept python code and execute it.
     devices: Mapped[List['Device']] = relationship(back_populates='model')
 
     def __str__(self):
@@ -28,8 +26,9 @@ class Device(Base):
     group_id: Mapped[int] = mapped_column(ForeignKey('group.id', ondelete='CASCADE'), nullable=False)
     model_id: Mapped[int] = mapped_column(ForeignKey('model.id', ondelete='CASCADE'), nullable=False)
     sip: Mapped[Optional[str]] = mapped_column(ForeignKey('ps_endpoints.id'), nullable=True)
+    protocol: Mapped[str] = mapped_column(Enum('http', 'https', 'mqtt'), default='http', nullable=False)
     ip_address: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
-    ip_port: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
+    port: Mapped[Optional[str]] = mapped_column(String(5), nullable=True)
     sn: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     user: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
     password: Mapped[Optional[str]] = mapped_column(String(255), nullable=True)
