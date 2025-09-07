@@ -27,6 +27,7 @@ export type UpdateGroup = Omit<BaseGroup, 'group_id'>
 type CUDGroup = {
     loading: boolean
     status: 'error' | 'success' | 'warning' | 'waiting'
+    action: 'create' | 'update' | 'delete' | null
     message: string
     detail: DetailGroup | null
 }
@@ -47,6 +48,7 @@ const initialState: InitialState = {
     CUDGroup: {
         loading: false,
         status: 'waiting',
+        action: null,
         message: '',
         detail: null
     }
@@ -58,11 +60,21 @@ const groupSlice = createSlice({
     name: 'group',
     initialState,
     reducers: {
-        createdReducer: (state: InitialState, action: PayloadAction) => {
+        CUDReducer: (state: InitialState, action: PayloadAction) => {
             if (state.CUDGroup.detail) {
-                state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
+                if (state.CUDGroup.action === 'create') {
+                    state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
+                }
+                if (state.CUDGroup.action === 'update') {
+                    delete state.entities[state.CUDGroup.detail.id]
+                    state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
+                }
+                if (state.CUDGroup.action === 'delete') {
+                    delete state.entities[state.CUDGroup.detail.id]
+                }
             }
             state.CUDGroup = {
+                ...state.CUDGroup,
                 loading: false,
                 status: 'waiting',
                 message: '',
@@ -88,8 +100,10 @@ const groupSlice = createSlice({
             .addCase(detailGroup.fulfilled, (state: InitialState, action) => {
                 state.loading = false
                 if (action.payload.code === 200) {
-                    const group: DetailGroup = action.payload.data
-                    state.entities[group.id] = group
+                    if (action.payload.data) {
+                        const group: DetailGroup = action.payload.data
+                        state.entities[group.id] = group
+                    }
                 }
             })
 
@@ -102,6 +116,7 @@ const groupSlice = createSlice({
                 if (action.payload.code >= 400 && action.payload.code < 500) {
                     state.CUDGroup = {
                         ...state.CUDGroup,
+                        action: 'create',
                         status: 'error',
                         message: action.payload.data.detail.msg,
                         detail: null
@@ -112,16 +127,15 @@ const groupSlice = createSlice({
                     state.CUDGroup = {
                         ...state.CUDGroup,
                         status: 'success',
+                        action: 'create',
                         message: 'The group was successfully created',
                         detail: action.payload.data
                     }
-                    const group: DetailGroup = action.payload.data
-                    state.entities[group.id] = group
 
                 }
             })
 
-            .addCase(updateGroup.pending, (state, action) => {
+            .addCase(updateGroup.pending, (state) => {
                 state.CUDGroup.loading = true
             })
 
@@ -130,6 +144,7 @@ const groupSlice = createSlice({
                 if (action.payload.code >= 400 && action.payload.code < 500) {
                     state.CUDGroup = {
                         ...state.CUDGroup,
+                        action: 'update',
                         status: 'error',
                         message: action.payload.data.detail.msg,
                         detail: null
@@ -138,8 +153,9 @@ const groupSlice = createSlice({
                 if (action.payload.code === 200) {
                     state.CUDGroup = {
                         ...state.CUDGroup,
+                        action: 'update',
                         status: 'success',
-                        message: 'The group was successfully created',
+                        message: 'The group was successfully updated',
                         detail: action.payload.data
                     }
                 }
@@ -149,12 +165,14 @@ const groupSlice = createSlice({
                 state.CUDGroup.loading = true
             })
             .addCase(deleteGroup.fulfilled, (state, action) => {
-                // state.CUDGroup.loading = false
-                // state.CUDGroup.success = {
-                //     message: 'The group was successfully deleted',
-                //     group: null,
-                //     done: true
-                // }
+                state.CUDGroup.loading = false
+                state.CUDGroup = {
+                    ...state.CUDGroup,
+                    action: 'delete',
+                    status: 'success',
+                    message: 'The group was successfully deleted',
+                    detail: action.payload.data
+                }
             })
     }
 })
@@ -198,4 +216,4 @@ export const deleteGroup = createAppAsyncThunk(
 export default groupSlice.reducer
 
 
-export const {createdReducer,} = groupSlice.actions
+export const {CUDReducer,} = groupSlice.actions

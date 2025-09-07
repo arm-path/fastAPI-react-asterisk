@@ -58,7 +58,7 @@ class GroupService(BaseService):
     @classmethod
     async def delete_group(cls, connection: AsyncSession, group_id: int) -> BaseGroupSchema:
         conditions = [Group.id == group_id]
-        deleted_group = await cls.detail(connection, Group, conditions)
+        deleted_group: BaseGroupSchema | None = await cls.detail(connection, Group, conditions)
         if not deleted_group:
             raise ObjectNotFoundException('Group does not exist.')
 

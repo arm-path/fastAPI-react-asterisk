@@ -13,14 +13,19 @@ import DomainIcon from '@mui/icons-material/Domain'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 
-import {createdReducer, detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
+import {CUDReducer, detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
 import ActionMenu from './ActionMenu/ActionMenu'
 import GroupUser from '../User/GroupUser/GroupUser'
 import GroupDevice from '../Device/GroupDevice/GroupDevice'
 import {UserInGroups} from '../../../../redux/slices/userSlice'
 import {DeviceInGroups} from '../../../../redux/slices/deviceSlice'
-import {entitiesGroupSelector, listGroupSelector, loadingGroupSelector} from '../../../../redux/selectors/GroupSelector'
+import {
+    entitiesGroupSelector,
+    groupActionSelector,
+    listGroupSelector,
+    loadingGroupSelector
+} from '../../../../redux/selectors/GroupSelector'
 
 
 type PropsType = {
@@ -34,6 +39,7 @@ const GroupItem = ({group, handleCreatedGroup}: PropsType) => {
 
     const dispatch = useAppDispatch()
     const entities = useSelector(entitiesGroupSelector)
+    const action: 'create' | 'update' | 'delete' | null = useSelector(groupActionSelector)
 
     const groups: DetailGroup[] = entities[group.id]?.groups || []
     const users: UserInGroups[] = entities[group.id]?.users || []
@@ -46,7 +52,12 @@ const GroupItem = ({group, handleCreatedGroup}: PropsType) => {
 
 
     const handleRegeneratedGroup = () => {
-        dispatch(detailGroup(group.id))
+        if (action === 'create') {
+            dispatch(detailGroup(group.id))
+        }
+        if (action === 'update' || action === 'delete') {
+            dispatch(detailGroup(group.group_id))
+        }
     }
 
 
@@ -95,7 +106,7 @@ const Group = () => {
 
     const handleCreatedGroup: (msg: string) => void = (msg: string) => {
         setMessage(msg)
-        dispatch(createdReducer())
+        dispatch(CUDReducer())
     }
 
 
