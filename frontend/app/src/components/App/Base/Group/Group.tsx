@@ -1,6 +1,7 @@
 import React, {MouseEvent, useEffect, useState} from 'react'
 import {useSelector} from 'react-redux'
 import {PageContainer} from '@toolpad/core/PageContainer'
+import {Alert} from '@mui/material'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -12,7 +13,7 @@ import DomainIcon from '@mui/icons-material/Domain'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 
-import {detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
+import {createdReducer, detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
 import ActionMenu from './ActionMenu/ActionMenu'
 import GroupUser from '../User/GroupUser/GroupUser'
@@ -23,11 +24,12 @@ import {entitiesGroupSelector, listGroupSelector, loadingGroupSelector} from '..
 
 
 type PropsType = {
-    group: DetailGroup
+    group: DetailGroup,
+    handleCreatedGroup: (msg: string) => void
 }
 
 
-const GroupItem = ({group}: PropsType) => {
+const GroupItem = ({group, handleCreatedGroup}: PropsType) => {
     const [open, setOpen] = useState(false)
 
     const dispatch = useAppDispatch()
@@ -42,6 +44,12 @@ const GroupItem = ({group}: PropsType) => {
         if (!groups || groups.length === 0) dispatch(detailGroup(group.id))
     }
 
+
+    const handleRegeneratedGroup = () => {
+        dispatch(detailGroup(group.id))
+    }
+
+
     return (
         <>
             <ListItemButton onClick={handleClick}
@@ -51,14 +59,18 @@ const GroupItem = ({group}: PropsType) => {
                 <ListItemText primary={group.title} sx={{margin: 0}}/>
                 <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                               onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
-                    <ActionMenu group={group}/>
+                    <ActionMenu
+                        group={group}
+                        handleCreatedGroup={handleCreatedGroup}
+                        handleRegeneratedGroup={handleRegeneratedGroup}
+                    />
                 </ListItemIcon>
             </ListItemButton>
 
             <Collapse in={open} timeout='auto' unmountOnExit>
                 <List component='div' disablePadding sx={{pl: 4}}>
                     {groups.map((subgroup: any) => (
-                        <GroupItem key={subgroup.id} group={subgroup}/>
+                        <GroupItem key={subgroup.id} group={subgroup} handleCreatedGroup={handleCreatedGroup}/>
                     ))}
                 </List>
             </Collapse>
@@ -71,6 +83,8 @@ const GroupItem = ({group}: PropsType) => {
 
 const Group = () => {
 
+    const [message, setMessage] = useState('')
+
     const groups = useSelector(listGroupSelector)
     const loading = useSelector(loadingGroupSelector)
     const dispatch = useAppDispatch()
@@ -79,16 +93,21 @@ const Group = () => {
         dispatch(listGroup())
     }, [])
 
+    const handleCreatedGroup: (msg: string) => void = (msg: string) => {
+        setMessage(msg)
+        dispatch(createdReducer())
+    }
+
 
     return (
         <PageContainer>
             <Backdrop sx={{color: '#fff'}} open={loading}>
                 <CircularProgress color='inherit'/>
             </Backdrop>
-
+            {message && <Alert severity="success" sx={{marginBottom: '1rem'}}>{message}</Alert>}
             <List component='nav'>
                 {groups.map((group: DetailGroup) => (
-                    <GroupItem key={group.id} group={group}/>
+                    <GroupItem key={group.id} group={group} handleCreatedGroup={handleCreatedGroup}/>
                 ))}
             </List>
         </PageContainer>

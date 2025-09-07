@@ -1,10 +1,10 @@
 import {ChangeEvent, useState} from 'react'
 import {useSelector} from 'react-redux'
-import {Box, Button, Card, TextField, Typography} from '@mui/material'
+import {Alert, Box, Button, Card, TextField, Typography} from '@mui/material'
 
 import {createGroup, deleteGroup, updateGroup} from '../../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../../redux/hooks'
-import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector';
+import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector'
 
 
 type PropsType = {
@@ -27,11 +27,10 @@ const FormGroup = (props: PropsType) => {
     const handleSubmit = (e: any) => {
         e.preventDefault()
         if (props.action === 'ADD') {
-
             dispatch(createGroup({title, logical_address, group_id: props.group_id}))
         }
         if (props.action === 'UPDATE') {
-            dispatch(updateGroup({title, logical_address, group_id: props.group_id}))
+            dispatch(updateGroup({title, logical_address, id: props.group_id}))
         }
         if (props.action === 'DELETE') {
             dispatch(deleteGroup(props.group_id))
@@ -46,8 +45,8 @@ const FormGroup = (props: PropsType) => {
                 }
             </Typography>
 
-            {/*{group.error && <Alert severity='error'>{group.error}</Alert>}*/}
-
+            <div> {group.status === 'error' && <Alert severity='error'>{group.message}</Alert>} </div>
+            <div> {group.status === 'warning' && <Alert severity='warning'>{group.message}</Alert>} </div>
             <br/>
 
             <form onSubmit={handleSubmit}>

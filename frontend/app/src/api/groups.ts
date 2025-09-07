@@ -42,10 +42,10 @@ export const GroupApi = {
         }
     },
 
-    async update(title: string, logical_address: number, group_id: number) {
+    async update(id: number, title: string, logical_address: number) {
         try {
             const response: AxiosResponse<BaseGroup> = await apiGroup.put(
-                `/update/${group_id}`,
+                `/update/${id}`,
                 {title, logical_address},
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
@@ -55,10 +55,10 @@ export const GroupApi = {
         }
     },
 
-    async delete(group_id: number) {
+    async delete(id: number) {
         try {
             const response: AxiosResponse<BaseGroup> = await apiGroup.delete(
-                `/delete/${group_id}`,
+                `/delete/${id}`,
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
             return {success: 1, code: response.status, data: response.data}

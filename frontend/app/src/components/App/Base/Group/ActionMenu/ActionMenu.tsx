@@ -6,36 +6,37 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 import DialogComponent from '../../../Dialog/Dialog'
 import FormGroup from '../FormGroup/FormGroup'
 import {DetailGroup} from '../../../../../redux/slices/groupSlice'
-import {useSelector} from 'react-redux'
-import {useAppDispatch} from '../../../../../redux/hooks'
 import FormUser from '../../User/FormUser/FormUser'
-import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector'
+import {useSelector} from 'react-redux';
+import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector';
 
 
 type PropsType = {
     group: DetailGroup
+    handleRegeneratedGroup: () => void
+    handleCreatedGroup: (msg: string) => void
 }
 
 
-const ActionMenu = ({group}: PropsType) => {
+const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsType) => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
     const [openDialog, setOpenDialog] = useState(false)
     const [form, setForm] = useState<ReactElement | null>(null)
 
+    const open: boolean = Boolean(anchorEl)
+
     const formGroup = useSelector(formGroupSelector)
-    const dispatch = useAppDispatch()
 
-
-    const open = Boolean(anchorEl)
-    const handleClick = (event: MouseEvent<HTMLElement>) => {
+    const handleClick: (event: MouseEvent<HTMLElement>) => void = (event) => {
         setAnchorEl(event.currentTarget)
     }
-    const handleClose = (event: MouseEvent<HTMLElement>) => {
+
+    const handleClose: () => void = () => {
         setAnchorEl(null)
     }
 
-    const handleClickOpenEditGroup = () => {
+    const handleClickOpenEditGroup: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
         setForm(<FormGroup
@@ -46,7 +47,7 @@ const ActionMenu = ({group}: PropsType) => {
         />)
     }
 
-    const handleClickOpenCreateGroup = () => {
+    const handleClickOpenCreateGroup: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
         setForm(<FormGroup
@@ -57,7 +58,7 @@ const ActionMenu = ({group}: PropsType) => {
         />)
     }
 
-    const handleClickOpenDeleteGroup = () => {
+    const handleClickOpenDeleteGroup: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
         setForm(<FormGroup
@@ -67,7 +68,7 @@ const ActionMenu = ({group}: PropsType) => {
             action='DELETE'/>)
     }
 
-    const handleClickOpenCreateUser = () => {
+    const handleClickOpenCreateUser: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
         setForm(
@@ -82,19 +83,15 @@ const ActionMenu = ({group}: PropsType) => {
         )
     }
 
-    const handleCloseDialog = () => {
+    const handleCloseDialog: () => void = () => {
         setOpenDialog(false)
     }
 
-    // if (formGroup.success.done) {
-    //     if (openDialog) {
-    //         setOpenDialog(false)
-    //
-    //         dispatch(createdUpdatedReducer())
-    //         dispatch(listGroup())
-    //     }
-    // }
-
+    if (openDialog && formGroup.status === 'success') {
+        handleCloseDialog()
+        handleCreatedGroup(formGroup.message)
+        handleRegeneratedGroup()
+    }
 
     return (
         <div>

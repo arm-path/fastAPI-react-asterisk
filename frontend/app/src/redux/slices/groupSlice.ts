@@ -19,12 +19,16 @@ export interface DetailGroup extends BaseGroup {
     devices: Array<DeviceInGroups>
 }
 
+export type CreateGroup = Omit<BaseGroup, 'id'>
+
+export type UpdateGroup = Omit<BaseGroup, 'group_id'>
+
 
 type CUDGroup = {
     loading: boolean
     status: 'error' | 'success' | 'warning' | 'waiting'
     message: string
-    detail: BaseGroup | null
+    detail: DetailGroup | null
 }
 
 
@@ -54,60 +58,69 @@ const groupSlice = createSlice({
     name: 'group',
     initialState,
     reducers: {
-        createdUpdatedReducer: (state: InitialState, action: PayloadAction) => {
-            // state.CUDGroup.success = {
-            //     message: state.CUDGroup.success.message,
-            //     group: state.CUDGroup.success.group,
-            //     done: false
-            // }
+        createdReducer: (state: InitialState, action: PayloadAction) => {
+            if (state.CUDGroup.detail) {
+                state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
+            }
+            state.CUDGroup = {
+                loading: false,
+                status: 'waiting',
+                message: '',
+                detail: null
+            }
         },
     },
     extraReducers: (builder) => {
         builder
-            .addCase(listGroup.pending, (state) => {
+            .addCase(listGroup.pending, (state: InitialState) => {
                 state.loading = true
             })
-            .addCase(listGroup.fulfilled, (state, action) => {
+
+            .addCase(listGroup.fulfilled, (state: InitialState, action) => {
                 state.loading = false
                 if (action.payload.code === 200) state.list = action.payload.data
             })
 
-            .addCase(detailGroup.pending, (state, action) => {
+            .addCase(detailGroup.pending, (state: InitialState, action) => {
                 state.loading = true
             })
 
-            .addCase(detailGroup.fulfilled, (state, action) => {
+            .addCase(detailGroup.fulfilled, (state: InitialState, action) => {
                 state.loading = false
                 if (action.payload.code === 200) {
-                    const group = action.payload.data
+                    const group: DetailGroup = action.payload.data
                     state.entities[group.id] = group
                 }
             })
 
-
-            .addCase(createGroup.pending, (state, action) => {
+            .addCase(createGroup.pending, (state: InitialState, action) => {
                 state.CUDGroup.loading = true
             })
-            .addCase(createGroup.fulfilled, (state, action) => {
+
+            .addCase(createGroup.fulfilled, (state: InitialState, action) => {
                 state.CUDGroup.loading = false
                 if (action.payload.code >= 400 && action.payload.code < 500) {
-                    // state.CUDGroup.error = action.payload.data.detail.msg
-                    // state.CUDGroup.success = {
-                    //     message: '',
-                    //     group: null,
-                    //     done: false
-                    // }
+                    state.CUDGroup = {
+                        ...state.CUDGroup,
+                        status: 'error',
+                        message: action.payload.data.detail.msg,
+                        detail: null
+                    }
 
                 }
                 if (action.payload.code === 200) {
-                    // state.CUDGroup.success = {
-                    //     message: 'The group was successfully created',
-                    //     group: action.payload.data,
-                    //     done: true
-                    // }
+                    state.CUDGroup = {
+                        ...state.CUDGroup,
+                        status: 'success',
+                        message: 'The group was successfully created',
+                        detail: action.payload.data
+                    }
+                    const group: DetailGroup = action.payload.data
+                    state.entities[group.id] = group
 
                 }
             })
+
             .addCase(updateGroup.pending, (state, action) => {
                 state.CUDGroup.loading = true
             })
@@ -115,21 +128,20 @@ const groupSlice = createSlice({
             .addCase(updateGroup.fulfilled, (state, action) => {
                 state.CUDGroup.loading = false
                 if (action.payload.code >= 400 && action.payload.code < 500) {
-                    // state.CUDGroup.error = action.payload.data.detail.msg
-                    // state.CUDGroup.success = {
-                    //     message: '',
-                    //     group: null,
-                    //     done: false
-                    // }
-
+                    state.CUDGroup = {
+                        ...state.CUDGroup,
+                        status: 'error',
+                        message: action.payload.data.detail.msg,
+                        detail: null
+                    }
                 }
                 if (action.payload.code === 200) {
-                    // state.CUDGroup.success = {
-                    //     message: 'The group was successfully updated',
-                    //     group: action.payload.data,
-                    //     done: true
-                    // }
-
+                    state.CUDGroup = {
+                        ...state.CUDGroup,
+                        status: 'success',
+                        message: 'The group was successfully created',
+                        detail: action.payload.data
+                    }
                 }
             })
 
@@ -161,30 +173,24 @@ export const detailGroup = createAppAsyncThunk(
 )
 
 
-type createUpdateGroupDataType = {
-    title: string
-    logical_address: number
-    group_id: number
-}
-
 export const createGroup = createAppAsyncThunk(
     'group/create',
-    async (data: createUpdateGroupDataType) => {
+    async (data: CreateGroup) => {
         return await GroupApi.create(data.title, data.logical_address, data.group_id)
     }
 )
 
 export const updateGroup = createAppAsyncThunk(
     'group/update',
-    async (data: createUpdateGroupDataType) => {
-        return await GroupApi.update(data.title, data.logical_address, data.group_id)
+    async (data: UpdateGroup) => {
+        return await GroupApi.update(data.id, data.title, data.logical_address)
     }
 )
 
 export const deleteGroup = createAppAsyncThunk(
     'group/delete',
-    async (group_id: number) => {
-        return await GroupApi.delete(group_id)
+    async (id: number) => {
+        return await GroupApi.delete(id)
     }
 )
 
@@ -192,4 +198,4 @@ export const deleteGroup = createAppAsyncThunk(
 export default groupSlice.reducer
 
 
-export const {createdUpdatedReducer,} = groupSlice.actions
+export const {createdReducer,} = groupSlice.actions
