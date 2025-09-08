@@ -144,7 +144,7 @@ const BaseContainer = () => {
 
             <DashboardLayout>
                 {
-                    router.pathname === '/groups' ? <Group/> :
+                    router.pathname === '/groups' ? <Group basePage={true}/> :
                         router.pathname === '/users' ? <User/> : ''
                 }
 

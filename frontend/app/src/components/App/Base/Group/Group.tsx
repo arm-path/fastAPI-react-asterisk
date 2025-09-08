@@ -1,7 +1,7 @@
 import React, {MouseEvent, useEffect, useState} from 'react'
 import {useSelector} from 'react-redux'
 import {PageContainer} from '@toolpad/core/PageContainer'
-import {Alert} from '@mui/material'
+import {Alert, Checkbox} from '@mui/material'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
@@ -12,6 +12,7 @@ import CircularProgress from '@mui/material/CircularProgress'
 import DomainIcon from '@mui/icons-material/Domain'
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
+import {pink} from '@mui/material/colors';
 
 import {CUDReducer, detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
@@ -29,12 +30,13 @@ import {
 
 
 type PropsType = {
+    basePage: boolean
     group: DetailGroup,
     handleCreatedGroup: (msg: string) => void
 }
 
 
-const GroupItem = ({group, handleCreatedGroup}: PropsType) => {
+const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
     const [open, setOpen] = useState(false)
 
     const dispatch = useAppDispatch()
@@ -66,33 +68,56 @@ const GroupItem = ({group, handleCreatedGroup}: PropsType) => {
             <ListItemButton onClick={handleClick}
                             sx={{pl: 2, maxWidth: 350, display: 'flex', alignItems: 'center'}}>
                 {open ? <ArrowDropDownIcon/> : <ArrowRightIcon/>}
+                {!basePage &&
+                    <div
+                        onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
+                        onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
+                        <Checkbox sx={{
+                            color: pink[800],
+                            '&.Mui-checked': {
+                                color: pink[600],
+                            },
+                        }}/>
+                    </div>
+                }
                 <ListItemIcon> <DomainIcon/> </ListItemIcon>
                 <ListItemText primary={group.title} sx={{margin: 0}}/>
                 <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                               onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
-                    <ActionMenu
-                        group={group}
-                        handleCreatedGroup={handleCreatedGroup}
-                        handleRegeneratedGroup={handleRegeneratedGroup}
-                    />
+                    {basePage &&
+                        <ActionMenu
+                            group={group}
+                            handleCreatedGroup={handleCreatedGroup}
+                            handleRegeneratedGroup={handleRegeneratedGroup}
+                        />
+                    }
                 </ListItemIcon>
             </ListItemButton>
 
             <Collapse in={open} timeout='auto' unmountOnExit>
                 <List component='div' disablePadding sx={{pl: 4}}>
                     {groups.map((subgroup: any) => (
-                        <GroupItem key={subgroup.id} group={subgroup} handleCreatedGroup={handleCreatedGroup}/>
+                        <GroupItem
+                            key={subgroup.id}
+                            basePage={basePage}
+                            group={subgroup}
+                            handleCreatedGroup={handleCreatedGroup}
+                        />
                     ))}
                 </List>
             </Collapse>
-
-            {users.map((el: UserInGroups) => <GroupUser user={el} isOpen={open}/>)}
-            {devices.map((el: DeviceInGroups) => <GroupDevice device={el} isOpen={open}/>)}
+            {basePage && users.map((el: UserInGroups) => <GroupUser user={el} isOpen={open}/>)}
+            {basePage && devices.map((el: DeviceInGroups) => <GroupDevice device={el} isOpen={open}/>)}
         </>
     );
-};
+}
 
-const Group = () => {
+
+type propsGroupType = {
+    basePage: boolean,
+}
+
+const Group = ({basePage}: propsGroupType) => {
 
     const [message, setMessage] = useState('')
 
@@ -115,10 +140,14 @@ const Group = () => {
             <Backdrop sx={{color: '#fff'}} open={loading}>
                 <CircularProgress color='inherit'/>
             </Backdrop>
-            {message && <Alert severity="success" sx={{marginBottom: '1rem'}}>{message}</Alert>}
+            {message && <Alert severity='success' sx={{marginBottom: '1rem'}}>{message}</Alert>}
             <List component='nav'>
                 {groups.map((group: DetailGroup) => (
-                    <GroupItem key={group.id} group={group} handleCreatedGroup={handleCreatedGroup}/>
+                    <GroupItem key={group.id}
+                               basePage={basePage}
+                               group={group}
+                               handleCreatedGroup={handleCreatedGroup}
+                    />
                 ))}
             </List>
         </PageContainer>

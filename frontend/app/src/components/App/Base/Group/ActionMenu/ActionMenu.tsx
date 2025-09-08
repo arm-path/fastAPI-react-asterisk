@@ -71,16 +71,16 @@ const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsTy
     const handleClickOpenCreateUser: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
-        setForm(
-            <FormUser
-                username=''
-                group_id={group.id}
-                email=''
-                phone=''
-                description=''
-                action={'ADD'}
-            />
-        )
+        // setForm(
+        //     <FormUser
+        //         username=''
+        //         group_id={group.id}
+        //         email=''
+        //         phone=''
+        //         description=''
+        //         action={'ADD'}
+        //     />
+        // )
     }
 
     const handleCloseDialog: () => void = () => {

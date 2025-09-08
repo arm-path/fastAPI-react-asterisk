@@ -18,7 +18,7 @@ const DialogComponent = (props: PropsType) => {
     }
 
     return (
-        <Dialog open={props.open} onClose={handleClose} sx={{zIndex: 20000}}>
+        <Dialog open={props.open} onClose={handleClose} sx={{zIndex: 10000}}>
             <DialogContent>
                 {props.form}
             </DialogContent>

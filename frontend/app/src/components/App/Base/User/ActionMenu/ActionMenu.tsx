@@ -38,14 +38,14 @@ const ActionMenu = ({user}: PropsType) => {
         setAnchorEl(null)
         dispatch(detailUser(user.id))
         setOpenDialog(true)
-        setForm(<FormUser
-            username={user.username}
-            group_id={0}
-            email=''
-            phone=''
-            description=''
-            action='UPDATE'
-        />)
+        // setForm(<FormUser
+        //     username={user.username}
+        //     group_id={0}
+        //     email=''
+        //     phone=''
+        //     description=''
+        //     action='UPDATE'
+        // />)
 
     }
 
