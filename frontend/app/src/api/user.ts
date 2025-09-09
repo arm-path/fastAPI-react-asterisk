@@ -49,10 +49,10 @@ export const UserAPI = {
         }
     },
 
-    async list() {
+    async list(page: number = 1) {
         try {
             const response: AxiosResponse<ResponseUserListType> = await apiClient.get(
-                `/list`,
+                `/list/?page=${page}`,
                 {headers: {'Authorization': `Bearer ${Cookies.get('access_token')}`}}
             )
             return {success: 1, code: response.status, data: response.data}

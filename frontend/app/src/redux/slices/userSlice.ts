@@ -56,24 +56,32 @@ type CUDUser = {
     detail: BaseDetailUser | null
 }
 
-
-type InitialState = {
-    list: BaseDetailUser[]
+export type ListUserType = {
+    items: BaseDetailUser[]
+    loading: boolean
     total: number
     page: number
     size: number
     pages: number
+}
+
+
+type InitialState = {
+    list: ListUserType
     detail: DetailShowUser
     CUDUser: CUDUser
 }
 
 
 const initialState: InitialState = {
-    list: [],
-    total: 1,
-    page: 1,
-    size: 50,
-    pages: 1,
+    list: {
+        items: [],
+        loading: false,
+        total: 1,
+        page: 1,
+        size: 50,
+        pages: 1,
+    },
 
     detail: {
         loading: false,
@@ -181,12 +189,23 @@ const UserSlice = createSlice({
                 }
             }
         })
+        builder.addCase(listUser.pending, (state) => {
+            state.list.loading = true
+        })
+        builder.addCase(listUser.fulfilled, (state, action) => {
+            state.list.loading = false
+            if (action.payload.code === 200) {
+                state.list = {
+                    ...state.list.items,
+                    ...action.payload.data
+                }
+            }
+        })
         builder.addCase(detailUser.pending, (state, action) => {
             state.detail.loading = true
         })
         builder.addCase(detailUser.fulfilled, (state, action) => {
             state.detail.loading = false
-            console.log(action.payload)
             if (action.payload.code === 200) {
                 state.detail.error = ''
                 state.detail.data = action.payload.data
@@ -197,8 +216,8 @@ const UserSlice = createSlice({
 
 export const listUser = createAppAsyncThunk(
     'listUser',
-    async () => {
-        return UserAPI.list()
+    async (page: number = 1) => {
+        return UserAPI.list(page)
     }
 )
 
