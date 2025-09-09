@@ -1,5 +1,5 @@
 import * as React from 'react'
-import {useEffect} from 'react'
+import {ReactElement, useEffect, useState} from 'react'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
 import TableHead from '@mui/material/TableHead'
@@ -14,7 +14,8 @@ import {IconButton, Pagination, Stack, Typography} from '@mui/material'
 import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
 import {userListSelector} from '../../../../../redux/selectors/userSelector'
 import {BaseDetailUser, listUser, ListUserType} from '../../../../../redux/slices/userSlice'
-
+import FormUser from '../FormUser/FormUser';
+import DialogComponent from '../../../Dialog/Dialog';
 
 
 type createDataType = {
@@ -39,7 +40,9 @@ const ListUsers = () => {
         return {id, username, email, phone, is_active, is_installer};
     }
 
-    const [page, setPage] = React.useState(1)
+    const [page, setPage] = useState<number>(1)
+    const [openDialog, setOpenDialog] = useState<boolean>(false)
+    const [form, setForm] = useState<ReactElement | null>(null)
     const users: ListUserType = useAppSelector(userListSelector)
     const dispatch = useAppDispatch()
 
@@ -47,10 +50,15 @@ const ListUsers = () => {
         createData(user.id, user.username, user.email, user.phone, user.is_active, user.is_installer)
     )
 
-    const handleChange = (event: React.ChangeEvent<unknown>, value: number) => {
+    const handleChangePage = (event: React.ChangeEvent<unknown>, value: number) => {
         setPage(value)
         dispatch(listUser(value))
-    };
+    }
+
+    const handleChangeUser = (userId: number) => {
+        setOpenDialog(true)
+        setForm(<FormUser id={userId} action='UPDATE'/>)
+    }
 
     useEffect(() => {
         dispatch(listUser(page))
@@ -82,7 +90,7 @@ const ListUsers = () => {
                             <TableCell align='center'>{row.is_installer}</TableCell>
                             <TableCell align='center'>
                                 <IconButton aria-label='change'>
-                                    <CreateIcon color='success'/>
+                                    <CreateIcon onClick={() => handleChangeUser(row.id)} color='success'/>
                                 </IconButton>
                             </TableCell>
                             <TableCell align='center'>
@@ -90,6 +98,7 @@ const ListUsers = () => {
                                     <DeleteIcon color='error'/>
                                 </IconButton>
                             </TableCell>
+
                         </TableRow>
                     ))}
                 </TableBody>
@@ -99,10 +108,15 @@ const ListUsers = () => {
                 <Pagination size='large'
                             count={users.pages}
                             page={users.page}
-                            onChange={handleChange}
+                            onChange={handleChangePage}
                             variant='outlined'
                             color='primary'/>
             </Stack>
+            <DialogComponent
+                open={openDialog}
+                handleClose={() => setOpenDialog(false)}
+                form={form}
+            />
         </TableContainer>
     )
 }

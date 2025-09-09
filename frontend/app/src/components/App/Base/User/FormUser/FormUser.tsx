@@ -1,4 +1,4 @@
-import React, {ChangeEvent, useState} from 'react'
+import React, {ChangeEvent, useEffect, useState} from 'react'
 import validator from 'validator'
 import {
     Alert,
@@ -24,10 +24,10 @@ import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 
 import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
-import {userCUDSelector} from '../../../../../redux/selectors/userSelector'
+import {userCUDSelector, userDetailSelector} from '../../../../../redux/selectors/userSelector'
 import GroupChoices from './GroupChoices/GroupChoices'
 import {getAction, getTitle} from '../../../../../redux/utils'
-import {createUser} from '../../../../../redux/slices/userSlice'
+import {createUser, detailUser, updateUser} from '../../../../../redux/slices/userSlice'
 
 
 type PropsType = {
@@ -55,7 +55,23 @@ const FormUser = ({id, action}: PropsType) => {
     const [loading, setLoading] = useState<boolean>(false)
 
     const form = useAppSelector(userCUDSelector)
+    const user = useAppSelector(userDetailSelector)
     const dispatch = useAppDispatch()
+
+    useEffect(() => {
+        if (id) dispatch(detailUser(id))
+    }, [id, dispatch])
+
+    useEffect(() => {
+        if (user.data && id) {
+            setUsername(user.data.username || '')
+            setUsernameTouched(true)
+            setEmail(user.data.email || '')
+            setPhone(user.data.phone || '')
+            setIsInstaller(user.data.is_installer || false)
+            setGroups([...user.data.groups.map((group) => ({id: group.id, title: group.title}))])
+        }
+    }, [user.data, id])
 
     const handleUsernameChange = (e: ChangeEvent<HTMLInputElement>) => {
         setUsername(e.currentTarget.value)
@@ -71,6 +87,10 @@ const FormUser = ({id, action}: PropsType) => {
         if (action === 'CREATE') {
             const groupNumbersId: number[] = groups.map((group) => group.id)
             dispatch(createUser({username, groups: groupNumbersId, email, phone, is_installer: isInstaller}))
+        }
+        if (action === 'UPDATE' && id) {
+            const groupNumbersId: number[] = groups.map((group) => group.id)
+            dispatch(updateUser({id, username, groups: groupNumbersId, email, phone, is_installer: isInstaller}))
         }
     }
 
@@ -137,7 +157,7 @@ const FormUser = ({id, action}: PropsType) => {
                     />
 
                     <Paper
-                        component="form"
+                        component='form'
                         sx={{marginTop: '1rem', display: 'flex', alignItems: 'center'}}
                     >
                         <InputBase
