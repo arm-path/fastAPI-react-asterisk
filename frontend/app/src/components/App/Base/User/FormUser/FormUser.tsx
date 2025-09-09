@@ -1,8 +1,23 @@
 import React, {ChangeEvent, useState} from 'react'
-import {Alert, Box, Button, Card, IconButton, InputBase, LinearProgress, TextField, Typography} from '@mui/material'
+import {
+    Alert,
+    Box,
+    Button,
+    Card,
+    IconButton,
+    InputBase,
+    LinearProgress,
+    ListItem,
+    TextField,
+    Typography
+} from '@mui/material'
 import SearchIcon from '@mui/icons-material/Search'
 import Paper from '@mui/material/Paper'
 import Drawer from '@mui/material/Drawer'
+import DoDisturbOnIcon from '@mui/icons-material/DoDisturbOn'
+import ListItemButton from '@mui/material/ListItemButton'
+import ListItemIcon from '@mui/material/ListItemIcon'
+import ListItemText from '@mui/material/ListItemText'
 
 import {useAppSelector} from '../../../../../redux/hooks'
 import {userCUDSelector} from '../../../../../redux/selectors/userSelector'
@@ -13,8 +28,14 @@ import {getAction, getTitle} from '../../../../../redux/utils'
 type PropsType = {
     id?: number
     action: 'CREATE' | 'UPDATE' | 'DELETE'
+
+
 }
 
+export type ChoicesGroup = {
+    id: number;
+    title: string;
+};
 
 const FormUser = ({id, action}: PropsType) => {
 
@@ -23,6 +44,9 @@ const FormUser = ({id, action}: PropsType) => {
     const [phone, setPhone] = useState<string>('')
     const [openChoiceGroup, setOpenChoiceGroup] = React.useState(false)
     const [loading, setLoading] = useState<boolean>(false)
+
+    const [groupIds, setGroupIds] = useState<ChoicesGroup[]>([])
+    const [groups, setGroups] = useState<ChoicesGroup[]>([])
 
     const toggleDrawer = (newOpen: boolean) => () => {
         setOpenChoiceGroup(newOpen)
@@ -33,6 +57,34 @@ const FormUser = ({id, action}: PropsType) => {
 
     const handleSubmit = (e: any) => {
         e.preventDefault()
+    }
+
+    const handleChoiceGroup = (
+        event: ChangeEvent<HTMLInputElement>, groupId: number, groupTitle: string) => {
+        const checked = event.target.checked;
+        if (checked) {
+            setGroupIds(prev => {
+                if (prev.some(group => group.id === groupId)) return prev
+                return [...prev, {id: groupId, title: groupTitle}]
+            });
+        } else {
+            setGroupIds(prev => prev.filter(group => group.id !== groupId))
+        }
+    }
+
+    const handleCancelChoiceGroup = () => {
+        setGroupIds([])
+        setOpenChoiceGroup(false)
+    }
+
+    const handleConfirmChoiceGroup = () => {
+        setGroups([...groupIds])
+        setOpenChoiceGroup(false)
+    }
+
+    const openDialogChoicesGroup = () => {
+        setGroupIds([...groups])
+        setOpenChoiceGroup(true)
     }
 
 
@@ -73,10 +125,25 @@ const FormUser = ({id, action}: PropsType) => {
                             placeholder='Выбрать группу'
                             inputProps={{'aria-label': ''}}
                         />
-                        <IconButton type="button" sx={{p: '10px'}} aria-label="search">
-                            <SearchIcon onClick={toggleDrawer(true)}/>
+                        <IconButton type='button' sx={{p: '10px'}} aria-label="search">
+                            <SearchIcon onClick={openDialogChoicesGroup}/>
                         </IconButton>
                     </Paper>
+                    {groups.length > 0 && <br/>}
+                    {
+                        groups.map(group => {
+                            return (
+                                <ListItem disablePadding>
+                                    <ListItemButton>
+                                        <ListItemIcon>
+                                            <DoDisturbOnIcon color='error'/>
+                                        </ListItemIcon>
+                                        <ListItemText primary={group.title}/>
+                                    </ListItemButton>
+                                </ListItem>
+                            )
+                        })
+                    }
 
                     <TextField
                         id='email'
@@ -119,7 +186,12 @@ const FormUser = ({id, action}: PropsType) => {
                     open={openChoiceGroup}
                     onClose={toggleDrawer(false)}
                     sx={{zIndex: 20000, minHeight: 300}}>
-                {<GroupChoices/>}
+                {<GroupChoices
+                    groupIds={groupIds}
+                    handleChoiceGroup={handleChoiceGroup}
+                    handleCancelChoiceGroup={handleCancelChoiceGroup}
+                    handleConfirmChoiceGroup={handleConfirmChoiceGroup}
+                />}
             </Drawer>
         </Card>
     )

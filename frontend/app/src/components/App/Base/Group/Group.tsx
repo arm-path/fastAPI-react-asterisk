@@ -1,4 +1,4 @@
-import React, {MouseEvent, useEffect, useState} from 'react'
+import React, {ChangeEvent, MouseEvent, useEffect, useState} from 'react'
 import {useSelector} from 'react-redux'
 import {PageContainer} from '@toolpad/core/PageContainer'
 import {Alert, Checkbox} from '@mui/material'
@@ -27,16 +27,20 @@ import {
     listGroupSelector,
     loadingGroupSelector
 } from '../../../../redux/selectors/GroupSelector'
+import {ChoicesGroup} from '../User/FormUser/FormUser'
 
 
 type PropsType = {
     basePage: boolean
     group: DetailGroup,
     handleCreatedGroup: (msg: string) => void
+    groupIds?: ChoicesGroup[]
+    handleChoiceGroup?: (event: ChangeEvent<HTMLInputElement>, groupID: number, groupTitle: string) => void
 }
 
 
-const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
+const GroupItem = (
+    {basePage, group, handleCreatedGroup, groupIds, handleChoiceGroup}: PropsType) => {
     const [open, setOpen] = useState(false)
 
     const dispatch = useAppDispatch()
@@ -68,7 +72,7 @@ const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
             <ListItemButton onClick={handleClick}
                             sx={{pl: 2, maxWidth: 350, display: 'flex', alignItems: 'center'}}>
                 {open ? <ArrowDropDownIcon/> : <ArrowRightIcon/>}
-                {!basePage &&
+                {!basePage && groupIds !== undefined && handleChoiceGroup !== undefined &&
                     <div
                         onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                         onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
@@ -77,7 +81,13 @@ const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
                             '&.Mui-checked': {
                                 color: pink[600],
                             },
-                        }}/>
+
+                        }}
+                                  checked={groupIds.some((g: any) => g.id === group.id)}
+                                  onChange={
+                            (event: ChangeEvent<HTMLInputElement>) => handleChoiceGroup(event, group.id, group.title)
+                        }
+                        />
                     </div>
                 }
                 <ListItemIcon> <DomainIcon/> </ListItemIcon>
@@ -102,6 +112,8 @@ const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
                             basePage={basePage}
                             group={subgroup}
                             handleCreatedGroup={handleCreatedGroup}
+                            groupIds={groupIds}
+                            handleChoiceGroup={handleChoiceGroup}
                         />
                     ))}
                 </List>
@@ -115,9 +127,11 @@ const GroupItem = ({basePage, group, handleCreatedGroup}: PropsType) => {
 
 type propsGroupType = {
     basePage: boolean,
+    groupIds?: ChoicesGroup[]
+    handleChoiceGroup?: (event: ChangeEvent<HTMLInputElement>, groupID: number, groupTitle: string) => void
 }
 
-const Group = ({basePage}: propsGroupType) => {
+const Group = ({basePage, groupIds, handleChoiceGroup}: propsGroupType) => {
 
     const [message, setMessage] = useState('')
 
@@ -147,6 +161,8 @@ const Group = ({basePage}: propsGroupType) => {
                                basePage={basePage}
                                group={group}
                                handleCreatedGroup={handleCreatedGroup}
+                               groupIds={groupIds}
+                               handleChoiceGroup={handleChoiceGroup}
                     />
                 ))}
             </List>
