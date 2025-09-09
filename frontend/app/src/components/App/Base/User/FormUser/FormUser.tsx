@@ -1,9 +1,13 @@
 import React, {ChangeEvent, useState} from 'react'
+import validator from 'validator'
 import {
     Alert,
     Box,
     Button,
     Card,
+    Checkbox,
+    FormControlLabel,
+    FormGroup,
     IconButton,
     InputBase,
     LinearProgress,
@@ -19,10 +23,11 @@ import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ListItemText from '@mui/material/ListItemText'
 
-import {useAppSelector} from '../../../../../redux/hooks'
+import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
 import {userCUDSelector} from '../../../../../redux/selectors/userSelector'
 import GroupChoices from './GroupChoices/GroupChoices'
 import {getAction, getTitle} from '../../../../../redux/utils'
+import {createUser} from '../../../../../redux/slices/userSlice'
 
 
 type PropsType = {
@@ -40,23 +45,33 @@ export type ChoicesGroup = {
 const FormUser = ({id, action}: PropsType) => {
 
     const [username, setUsername] = useState<string>('')
+    const [usernameTouched, setUsernameTouched] = useState<boolean>(false)
     const [email, setEmail] = useState<string>('')
     const [phone, setPhone] = useState<string>('')
-    const [openChoiceGroup, setOpenChoiceGroup] = React.useState(false)
-    const [loading, setLoading] = useState<boolean>(false)
-
+    const [isInstaller, setIsInstaller] = useState<boolean>(false)
+    const [openChoiceGroup, setOpenChoiceGroup] = useState(false)
     const [groupIds, setGroupIds] = useState<ChoicesGroup[]>([])
     const [groups, setGroups] = useState<ChoicesGroup[]>([])
+    const [loading, setLoading] = useState<boolean>(false)
+
+    const form = useAppSelector(userCUDSelector)
+    const dispatch = useAppDispatch()
+
+    const handleUsernameChange = (e: ChangeEvent<HTMLInputElement>) => {
+        setUsername(e.currentTarget.value)
+        if (!usernameTouched) setUsernameTouched(true)
+    }
 
     const toggleDrawer = (newOpen: boolean) => () => {
         setOpenChoiceGroup(newOpen)
     }
 
-    const form = useAppSelector(userCUDSelector)
-
-
     const handleSubmit = (e: any) => {
         e.preventDefault()
+        if (action === 'CREATE') {
+            const groupNumbersId: number[] = groups.map((group) => group.id)
+            dispatch(createUser({username, groups: groupNumbersId, email, phone, is_installer: isInstaller}))
+        }
     }
 
     const handleChoiceGroup = (
@@ -66,7 +81,7 @@ const FormUser = ({id, action}: PropsType) => {
             setGroupIds(prev => {
                 if (prev.some(group => group.id === groupId)) return prev
                 return [...prev, {id: groupId, title: groupTitle}]
-            });
+            })
         } else {
             setGroupIds(prev => prev.filter(group => group.id !== groupId))
         }
@@ -82,11 +97,15 @@ const FormUser = ({id, action}: PropsType) => {
         setOpenChoiceGroup(false)
     }
 
+    const handleDeleteGroup = (groupId: number) => {
+        const groupsAfterDeleted = groups.filter(group => group.id !== groupId)
+        setGroups(groupsAfterDeleted)
+    }
+
     const openDialogChoicesGroup = () => {
         setGroupIds([...groups])
         setOpenChoiceGroup(true)
     }
-
 
     return (
         <Card sx={{width: 500, padding: 3, paddingTop: 6, paddingBottom: 6}} variant='outlined'>
@@ -106,9 +125,11 @@ const FormUser = ({id, action}: PropsType) => {
                     <TextField
                         id='username'
                         name='username'
+                        required
+                        error={usernameTouched && username === ''}
                         disabled={action === 'DELETE'}
                         value={username}
-                        onChange={(e: ChangeEvent<HTMLInputElement>) => setUsername(e.target.value)}
+                        onChange={(e: ChangeEvent<HTMLInputElement>) => handleUsernameChange(e)}
                         fullWidth={true}
                         size='small'
                         label='Имя пользователя'
@@ -136,7 +157,10 @@ const FormUser = ({id, action}: PropsType) => {
                                 <ListItem disablePadding>
                                     <ListItemButton>
                                         <ListItemIcon>
-                                            <DoDisturbOnIcon color='error'/>
+                                            <DoDisturbOnIcon
+                                                color='error'
+                                                onClick={() => handleDeleteGroup(group.id)}
+                                            />
                                         </ListItemIcon>
                                         <ListItemText primary={group.title}/>
                                     </ListItemButton>
@@ -150,6 +174,7 @@ const FormUser = ({id, action}: PropsType) => {
                         name='email'
                         disabled={action === 'DELETE'}
                         value={email}
+                        error={email !== '' && !validator.isEmail(email)}
                         onChange={(e: ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
                         fullWidth={true}
                         size='small'
@@ -163,6 +188,7 @@ const FormUser = ({id, action}: PropsType) => {
                         name='phone'
                         disabled={action === 'DELETE'}
                         value={phone}
+                        error={phone !== '' && !validator.isMobilePhone(phone)}
                         onChange={(e: ChangeEvent<HTMLInputElement>) => setPhone(e.target.value)}
                         fullWidth={true}
                         size='small'
@@ -170,13 +196,30 @@ const FormUser = ({id, action}: PropsType) => {
                         variant='outlined'
                         sx={{marginTop: 2}}
                     />
+                    <FormGroup>
+                        <FormControlLabel
+                            control={<Checkbox/>}
+                            label='Администратор'
+                            checked={isInstaller}
+                            onChange={() => setIsInstaller(!isInstaller)}
+                        />
+                        <FormControlLabel disabled control={<Checkbox/>} label='Активная учетная запись'/>
+                    </FormGroup>
 
 
                     <Box sx={{display: 'flex', justifyContent: 'flex-end', marginTop: 3}}>
                         <Button type='submit'
                                 variant='outlined'
                                 color={action === 'DELETE' ? 'error' : 'primary'}
-                                loadingPosition='start'>
+                                loadingPosition='start'
+                                disabled={
+                                    !(
+                                        (username !== '') &&
+                                        (!email || validator.isEmail(email)) &&
+                                        (!phone || validator.isMobilePhone(phone)) &&
+                                        (groups.length > 0)
+                                    )
+                                }>
                             {getAction(action)}
                         </Button>
                     </Box>
