@@ -211,6 +211,26 @@ const UserSlice = createSlice({
                 state.detail.data = action.payload.data
             }
         })
+        builder.addCase(deleteUser.pending, (state, action) => {
+            state.CUDUser.loading = true
+            state.CUDUser.action = 'delete'
+        })
+        builder.addCase(deleteUser.fulfilled, (state, action) => {
+        if (action.payload.code === 200 || action.payload.code == 204) {
+            state.CUDUser = {
+                ...state.CUDUser,
+                status: 'success',
+                message: 'User successfully deleted'
+            }
+
+        } else {
+            state.CUDUser = {
+                ...state.CUDUser,
+                status: 'error',
+                message: 'Fatal error!'
+            }
+        }
+        })
     }
 })
 
@@ -252,6 +272,14 @@ export const updateUser = createAppAsyncThunk(
             data.phone,
             data.is_installer
         )
+    }
+)
+
+
+export const deleteUser = createAppAsyncThunk(
+    'deleteUser',
+    async (id: number) => {
+        return UserAPI.delete(id)
     }
 )
 

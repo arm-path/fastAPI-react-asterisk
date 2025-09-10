@@ -111,5 +111,15 @@ export const UserAPI = {
         } catch (error: any) {
             return {success: 0, code: error.response.status, data: error.response.data}
         }
+    },
+
+    async delete(id: number) {
+        try {
+            const response: AxiosResponse<null> = await apiClient.delete(`/delete/${id}`)
+            return {success: 1, code: response.status, data: response.data}
+        } catch (error: any) {
+            return {success: 0, code: error.response.status, data: error.response.data}
+        }
+
     }
 }

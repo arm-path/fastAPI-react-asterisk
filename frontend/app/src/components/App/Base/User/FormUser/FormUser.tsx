@@ -27,7 +27,7 @@ import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
 import {userCUDSelector, userDetailSelector} from '../../../../../redux/selectors/userSelector'
 import GroupChoices from './GroupChoices/GroupChoices'
 import {getAction, getTitle} from '../../../../../redux/utils'
-import {createUser, detailUser, updateUser} from '../../../../../redux/slices/userSlice'
+import {createUser, deleteUser, detailUser, updateUser} from '../../../../../redux/slices/userSlice'
 
 
 type PropsType = {
@@ -92,8 +92,11 @@ const FormUser = ({id, action}: PropsType) => {
             const groupNumbersId: number[] = groups.map((group) => group.id)
             dispatch(updateUser({id, username, groups: groupNumbersId, email, phone, is_installer: isInstaller}))
         }
+        if (action === 'DELETE' && id) {
+            dispatch(deleteUser(id))
+        }
     }
-   
+
     const handleChoiceGroup = (
         event: ChangeEvent<HTMLInputElement>, groupId: number, groupTitle: string) => {
         const checked = event.target.checked;

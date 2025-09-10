@@ -14,8 +14,8 @@ import {IconButton, Pagination, Stack, Typography} from '@mui/material'
 import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
 import {userListSelector} from '../../../../../redux/selectors/userSelector'
 import {BaseDetailUser, listUser, ListUserType} from '../../../../../redux/slices/userSlice'
-import FormUser from '../FormUser/FormUser';
-import DialogComponent from '../../../Dialog/Dialog';
+import FormUser from '../FormUser/FormUser'
+import DialogComponent from '../../../Dialog/Dialog'
 
 
 type createDataType = {
@@ -60,6 +60,11 @@ const ListUsers = () => {
         setForm(<FormUser id={userId} action='UPDATE'/>)
     }
 
+    const handleDeleteUser = (userId: number) => {
+        setOpenDialog(true)
+        setForm(<FormUser id={userId} action='DELETE'/>)
+    }
+
     useEffect(() => {
         dispatch(listUser(page))
     }, [])
@@ -95,7 +100,7 @@ const ListUsers = () => {
                             </TableCell>
                             <TableCell align='center'>
                                 <IconButton aria-label='delete'>
-                                    <DeleteIcon color='error'/>
+                                    <DeleteIcon onClick={() => handleDeleteUser(row.id)} color='error'/>
                                 </IconButton>
                             </TableCell>
 
