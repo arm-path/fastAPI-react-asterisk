@@ -2,6 +2,8 @@ from typing import Optional
 
 from pydantic import BaseModel, IPvAnyAddress
 
+from app.asterisk.schemas import SipSchema
+
 
 class BaseDeviceSchema(BaseModel):
     id: int
@@ -23,8 +25,8 @@ class DeviceSchema(BaseModel):
     group_id: int
     model_id: int
     sip: str
-    ip_address: Optional[IPvAnyAddress] = None
-    ip_port: Optional[str] = None
+    ip_address: str | None
+    port: str | None
 
 
 class GroupDeviceSchema(BaseModel):
@@ -38,17 +40,16 @@ class ModelDeviceSchema(BaseModel):
     title: str
 
 
-class DeviceDetailListSchema(DeviceSchema):
-    group: GroupDeviceSchema
+class DeviceListSchema(DeviceSchema):
     model: ModelDeviceSchema
+    user: str | None
+    sn: str | None
 
 
-class DeviceDetailSchema(DeviceSchema):
-    user: Optional[str] = None
+class DeviceDetailSchema(DeviceListSchema):
     password: Optional[str] = None
-    sn: Optional[str] = None
-    model: ModelDeviceSchema
-    group: dict
+    sip_id: str | None
+    sip: SipSchema
 
 
 class CreateDeviceSchema(BaseModel):
@@ -56,18 +57,13 @@ class CreateDeviceSchema(BaseModel):
     group_id: int
     model_id: int
     ip_address: Optional[IPvAnyAddress] = None
-    ip_port: Optional[int] = None
+    port: Optional[int] = None
     user: Optional[str] = None
     password: Optional[str] = None
     sn: Optional[str] = None
 
 
-class UpdateDeviceSchema(BaseModel):
+class UpdateDeviceSchema(CreateDeviceSchema):
     title: Optional[str] = None
     group_id: Optional[int] = None
     model_id: Optional[int] = None
-    ip_address: Optional[IPvAnyAddress] = None
-    ip_port: Optional[int] = None
-    user: Optional[str] = None
-    password: Optional[str] = None
-    sn: Optional[str] = None
