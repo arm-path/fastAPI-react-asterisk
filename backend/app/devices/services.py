@@ -110,7 +110,7 @@ class DeviceService(BaseService):
             'id': device.id,
             'title': device.title,
             'group_id': device.group_id,
-            'group': device.group,
+            'group': device.group.__dict__,
             'model_id': device.model_id,
             'model': device.model.__dict__,
             'sip_id': device.sip,

@@ -4,5 +4,5 @@ export type BaseSip = {
 }
 
 export interface BaseDetailSip extends BaseSip {
-    id: number;
+    password: string;
 }

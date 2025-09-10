@@ -3,7 +3,7 @@ import {createSlice, PayloadAction} from '@reduxjs/toolkit'
 import {createAppAsyncThunk} from '../utils'
 import {UserAPI} from '../../api/user'
 import {BaseGroup} from './groupSlice'
-import {BaseDetailSip} from './sipSlice'
+import {BaseSip} from './sipSlice'
 
 
 export type BaseUser = {
@@ -31,7 +31,7 @@ export type UserInGroups = Omit<BaseDetailUser, 'is_installer'>
 
 export interface DetailUser extends BaseDetailUser {
     groups: BaseGroup[]
-    sip: BaseDetailSip | null
+    sip: BaseSip | null
 }
 
 type DetailShowUser = {

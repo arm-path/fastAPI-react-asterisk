@@ -48,6 +48,7 @@ class DeviceListSchema(DeviceSchema):
 
 class DeviceDetailSchema(DeviceListSchema):
     password: Optional[str] = None
+    group: GroupDeviceSchema | None
     sip_id: str | None
     sip: SipSchema
 
