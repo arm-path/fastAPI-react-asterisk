@@ -5,8 +5,7 @@ import MoreHorizIcon from '@mui/icons-material/MoreHoriz'
 
 import DialogComponent from '../../../Dialog/Dialog'
 import {useAppDispatch} from '../../../../../redux/hooks'
-import {clearDetailUserReducer, detailUser} from '../../../../../redux/slices/userSlice'
-import FormUser from '../FormUser/FormUser'
+import {afterCUDUserReducer, detailUser} from '../../../../../redux/slices/userSlice'
 
 
 type PropsType = {
@@ -56,7 +55,7 @@ const ActionMenu = ({user}: PropsType) => {
 
     const handleCloseDialog = () => {
         setOpenDialog(false)
-        dispatch(clearDetailUserReducer())
+        dispatch(afterCUDUserReducer())
     }
 
 

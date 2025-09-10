@@ -27,8 +27,12 @@ type createDataType = {
     is_installer: boolean
 }
 
+type PropsType = {
+    handleSuccessMessage: (msg: string) => void,
+}
 
-const ListUsers = () => {
+
+const ListUsers = ({handleSuccessMessage}: PropsType) => {
     const createData = (
         id: number,
         username: string,
@@ -57,12 +61,26 @@ const ListUsers = () => {
 
     const handleChangeUser = (userId: number) => {
         setOpenDialog(true)
-        setForm(<FormUser id={userId} action='UPDATE'/>)
+        setForm(
+            <FormUser
+            id={userId}
+            action='UPDATE'
+            handleClose={() => setOpenDialog(false)}
+            handleSuccessMessage={handleSuccessMessage}
+            />
+        )
     }
 
     const handleDeleteUser = (userId: number) => {
         setOpenDialog(true)
-        setForm(<FormUser id={userId} action='DELETE'/>)
+        setForm(
+            <FormUser
+                id={userId}
+                action='DELETE'
+                handleClose={() => setOpenDialog(false)}
+                handleSuccessMessage={handleSuccessMessage}
+            />
+        )
     }
 
     useEffect(() => {

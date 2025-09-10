@@ -8,33 +8,29 @@ import {
     Checkbox,
     FormControlLabel,
     FormGroup,
-    IconButton,
-    InputBase,
     LinearProgress,
-    ListItem,
     TextField,
     Typography
 } from '@mui/material'
-import SearchIcon from '@mui/icons-material/Search'
-import Paper from '@mui/material/Paper'
-import Drawer from '@mui/material/Drawer'
-import DoDisturbOnIcon from '@mui/icons-material/DoDisturbOn'
-import ListItemButton from '@mui/material/ListItemButton'
-import ListItemIcon from '@mui/material/ListItemIcon'
-import ListItemText from '@mui/material/ListItemText'
 
 import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
 import {userCUDSelector, userDetailSelector} from '../../../../../redux/selectors/userSelector'
-import GroupChoices from './GroupChoices/GroupChoices'
 import {getAction, getTitle} from '../../../../../redux/utils'
-import {createUser, deleteUser, detailUser, updateUser} from '../../../../../redux/slices/userSlice'
+import {
+    afterCUDUserReducer,
+    createUser,
+    deleteUser,
+    detailUser,
+    updateUser
+} from '../../../../../redux/slices/userSlice'
+import FormChooseGroup from '../../Group/FormChooseGroup/FormChooseGroup'
 
 
 type PropsType = {
     id?: number
+    handleClose: () => void
+    handleSuccessMessage: (msg: string) => void
     action: 'CREATE' | 'UPDATE' | 'DELETE'
-
-
 }
 
 export type ChoicesGroup = {
@@ -42,15 +38,14 @@ export type ChoicesGroup = {
     title: string;
 };
 
-const FormUser = ({id, action}: PropsType) => {
+const FormUser = ({id, action, handleClose, handleSuccessMessage}: PropsType) => {
 
     const [username, setUsername] = useState<string>('')
     const [usernameTouched, setUsernameTouched] = useState<boolean>(false)
     const [email, setEmail] = useState<string>('')
     const [phone, setPhone] = useState<string>('')
     const [isInstaller, setIsInstaller] = useState<boolean>(false)
-    const [openChoiceGroup, setOpenChoiceGroup] = useState(false)
-    const [groupIds, setGroupIds] = useState<ChoicesGroup[]>([])
+    const [isActive, setIsActive] = useState<boolean>(false)
     const [groups, setGroups] = useState<ChoicesGroup[]>([])
     const [loading, setLoading] = useState<boolean>(false)
 
@@ -69,6 +64,7 @@ const FormUser = ({id, action}: PropsType) => {
             setEmail(user.data.email || '')
             setPhone(user.data.phone || '')
             setIsInstaller(user.data.is_installer || false)
+            setIsActive(user.data.is_active || false)
             setGroups([...user.data.groups.map((group) => ({id: group.id, title: group.title}))])
         }
     }, [user.data, id])
@@ -76,10 +72,6 @@ const FormUser = ({id, action}: PropsType) => {
     const handleUsernameChange = (e: ChangeEvent<HTMLInputElement>) => {
         setUsername(e.currentTarget.value)
         if (!usernameTouched) setUsernameTouched(true)
-    }
-
-    const toggleDrawer = (newOpen: boolean) => () => {
-        setOpenChoiceGroup(newOpen)
     }
 
     const handleSubmit = (e: any) => {
@@ -95,39 +87,13 @@ const FormUser = ({id, action}: PropsType) => {
         if (action === 'DELETE' && id) {
             dispatch(deleteUser(id))
         }
-    }
 
-    const handleChoiceGroup = (
-        event: ChangeEvent<HTMLInputElement>, groupId: number, groupTitle: string) => {
-        const checked = event.target.checked;
-        if (checked) {
-            setGroupIds(prev => {
-                if (prev.some(group => group.id === groupId)) return prev
-                return [...prev, {id: groupId, title: groupTitle}]
-            })
-        } else {
-            setGroupIds(prev => prev.filter(group => group.id !== groupId))
-        }
     }
+    if (form.status === 'success') {
+        handleSuccessMessage(form.message)
+        dispatch(afterCUDUserReducer())
+        handleClose()
 
-    const handleCancelChoiceGroup = () => {
-        setGroupIds([])
-        setOpenChoiceGroup(false)
-    }
-
-    const handleConfirmChoiceGroup = () => {
-        setGroups([...groupIds])
-        setOpenChoiceGroup(false)
-    }
-
-    const handleDeleteGroup = (groupId: number) => {
-        const groupsAfterDeleted = groups.filter(group => group.id !== groupId)
-        setGroups(groupsAfterDeleted)
-    }
-
-    const openDialogChoicesGroup = () => {
-        setGroupIds([...groups])
-        setOpenChoiceGroup(true)
     }
 
     return (
@@ -159,38 +125,7 @@ const FormUser = ({id, action}: PropsType) => {
                         variant='outlined'
                     />
 
-                    <Paper
-                        component='form'
-                        sx={{marginTop: '1rem', display: 'flex', alignItems: 'center'}}
-                    >
-                        <InputBase
-                            fullWidth={true}
-                            sx={{ml: 1, flex: 1}}
-                            placeholder='Выбрать группу'
-                            inputProps={{'aria-label': ''}}
-                        />
-                        <IconButton type='button' sx={{p: '10px'}} aria-label="search">
-                            <SearchIcon onClick={openDialogChoicesGroup}/>
-                        </IconButton>
-                    </Paper>
-                    {groups.length > 0 && <br/>}
-                    {
-                        groups.map(group => {
-                            return (
-                                <ListItem disablePadding>
-                                    <ListItemButton>
-                                        <ListItemIcon>
-                                            <DoDisturbOnIcon
-                                                color='error'
-                                                onClick={() => handleDeleteGroup(group.id)}
-                                            />
-                                        </ListItemIcon>
-                                        <ListItemText primary={group.title}/>
-                                    </ListItemButton>
-                                </ListItem>
-                            )
-                        })
-                    }
+                    <FormChooseGroup groups={groups} setGroups={setGroups}/>
 
                     <TextField
                         id='email'
@@ -225,8 +160,14 @@ const FormUser = ({id, action}: PropsType) => {
                             label='Администратор'
                             checked={isInstaller}
                             onChange={() => setIsInstaller(!isInstaller)}
+                            disabled={action === 'DELETE'}
                         />
-                        <FormControlLabel disabled control={<Checkbox/>} label='Активная учетная запись'/>
+                        <FormControlLabel
+                            disabled
+                            checked={isActive}
+                            control={<Checkbox/>}
+                            label='Активная учетная запись'
+                        />
                     </FormGroup>
 
 
@@ -248,17 +189,6 @@ const FormUser = ({id, action}: PropsType) => {
                     </Box>
                 </form>
             }
-            <Drawer anchor='bottom'
-                    open={openChoiceGroup}
-                    onClose={toggleDrawer(false)}
-                    sx={{zIndex: 20000, minHeight: 300}}>
-                {<GroupChoices
-                    groupIds={groupIds}
-                    handleChoiceGroup={handleChoiceGroup}
-                    handleCancelChoiceGroup={handleCancelChoiceGroup}
-                    handleConfirmChoiceGroup={handleConfirmChoiceGroup}
-                />}
-            </Drawer>
         </Card>
     )
 }

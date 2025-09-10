@@ -103,8 +103,14 @@ const UserSlice = createSlice({
     name: 'user',
     initialState: initialState,
     reducers: {
-        clearDetailUserReducer: (state: InitialState, action: PayloadAction) => {
-            state.detail.data = null
+        afterCUDUserReducer: (state: InitialState, action: PayloadAction) => {
+            state.CUDUser = {
+                loading: false,
+                status: 'waiting',
+                action: null,
+                message: '',
+                detail: null
+            }
         }
     },
     extraReducers: builder => {
@@ -135,6 +141,7 @@ const UserSlice = createSlice({
                     status: 'success',
                     message: 'User successfully created'
                 }
+                state.list.items.push(action.payload.data)
 
             } else {
                 state.CUDUser = {
@@ -181,6 +188,11 @@ const UserSlice = createSlice({
                     status: 'success',
                     message: 'User successfully updated'
                 }
+                let listItems = state.list.items.filter(
+                    (item: BaseDetailUser) => action.payload.data.id !== item.id
+                )
+                listItems.push(action.payload.data)
+                state.list.items = listItems
             } else {
                 state.CUDUser = {
                     ...state.CUDUser,
@@ -216,20 +228,21 @@ const UserSlice = createSlice({
             state.CUDUser.action = 'delete'
         })
         builder.addCase(deleteUser.fulfilled, (state, action) => {
-        if (action.payload.code === 200 || action.payload.code == 204) {
-            state.CUDUser = {
-                ...state.CUDUser,
-                status: 'success',
-                message: 'User successfully deleted'
-            }
+            if (action.payload.code === 200 || action.payload.code == 204) {
+                state.CUDUser = {
+                    ...state.CUDUser,
+                    status: 'success',
+                    message: 'User successfully deleted'
+                }
+                state.list.items = state.list.items.filter(item => state.detail.data?.id !== item.id)
 
-        } else {
-            state.CUDUser = {
-                ...state.CUDUser,
-                status: 'error',
-                message: 'Fatal error!'
+            } else {
+                state.CUDUser = {
+                    ...state.CUDUser,
+                    status: 'error',
+                    message: 'Fatal error!'
+                }
             }
-        }
         })
     }
 })
@@ -286,4 +299,4 @@ export const deleteUser = createAppAsyncThunk(
 
 export default UserSlice.reducer
 
-export const {clearDetailUserReducer,} = UserSlice.actions
+export const {afterCUDUserReducer,} = UserSlice.actions
