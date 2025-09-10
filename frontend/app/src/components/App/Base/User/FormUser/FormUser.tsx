@@ -93,7 +93,7 @@ const FormUser = ({id, action}: PropsType) => {
             dispatch(updateUser({id, username, groups: groupNumbersId, email, phone, is_installer: isInstaller}))
         }
     }
-
+   
     const handleChoiceGroup = (
         event: ChangeEvent<HTMLInputElement>, groupId: number, groupTitle: string) => {
         const checked = event.target.checked;
