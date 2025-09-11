@@ -16,6 +16,7 @@ import {useSelector} from 'react-redux';
 import {appSelector} from '../../../redux/selectors';
 import {DashboardLayout} from '@toolpad/core/DashboardLayout';
 import User from './User/User';
+import Device from './Device/Device'
 
 
 const installerNavigation: Navigation = [
@@ -145,7 +146,8 @@ const BaseContainer = () => {
             <DashboardLayout>
                 {
                     router.pathname === '/groups' ? <Group basePage={true}/> :
-                        router.pathname === '/users' ? <User/> : ''
+                        router.pathname === '/users' ? <User/> :
+                            router.pathname === '/devices' ? <Device/> : ''
                 }
 
             </DashboardLayout>

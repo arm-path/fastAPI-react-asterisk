@@ -24,6 +24,7 @@ class DeviceSchema(BaseModel):
     title: str
     group_id: int
     model_id: int
+    model: ModelSchema
     sip: str
     ip_address: str | None
     port: str | None

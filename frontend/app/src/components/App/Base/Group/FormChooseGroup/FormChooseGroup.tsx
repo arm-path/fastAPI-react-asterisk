@@ -15,9 +15,10 @@ import {ChoicesGroup} from '../../User/FormUser/FormUser'
 type PropsType = {
     groups: ChoicesGroup[]
     setGroups: (groups: ChoicesGroup[]) => void
+    isOnly: boolean
 }
 
-const FormChooseGroup = ({groups, setGroups}: PropsType) => {
+const FormChooseGroup = ({groups, setGroups, isOnly}: PropsType) => {
 
     const [openChoiceGroup, setOpenChoiceGroup] = useState(false)
     const [groupIds, setGroupIds] = useState<ChoicesGroup[]>([])
@@ -26,10 +27,14 @@ const FormChooseGroup = ({groups, setGroups}: PropsType) => {
         event: ChangeEvent<HTMLInputElement>, groupId: number, groupTitle: string) => {
         const checked = event.target.checked;
         if (checked) {
-            setGroupIds(prev => {
-                if (prev.some(group => group.id === groupId)) return prev
-                return [...prev, {id: groupId, title: groupTitle}]
-            })
+            if (isOnly) {
+                setGroupIds([{id: groupId, title: groupTitle}])
+            } else {
+                setGroupIds(prev => {
+                    if (prev.some(group => group.id === groupId)) return prev
+                    return [...prev, {id: groupId, title: groupTitle}]
+                })
+            }
         } else {
             setGroupIds(prev => prev.filter(group => group.id !== groupId))
         }

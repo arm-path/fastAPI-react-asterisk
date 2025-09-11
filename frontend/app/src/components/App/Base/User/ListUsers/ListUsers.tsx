@@ -12,20 +12,11 @@ import CreateIcon from '@mui/icons-material/Create'
 import {IconButton, Pagination, Stack, Typography} from '@mui/material'
 
 import {useAppDispatch, useAppSelector} from '../../../../../redux/hooks'
-import {userListSelector} from '../../../../../redux/selectors/userSelector'
 import {BaseDetailUser, listUser, ListUserType} from '../../../../../redux/slices/userSlice'
 import FormUser from '../FormUser/FormUser'
 import DialogComponent from '../../../Dialog/Dialog'
+import {userListSelector} from '../../../../../redux/selectors/userSelector'
 
-
-type createDataType = {
-    id: number
-    username: string
-    email: string
-    phone: string
-    is_active: boolean
-    is_installer: boolean
-}
 
 type PropsType = {
     handleSuccessMessage: (msg: string) => void,
@@ -33,26 +24,13 @@ type PropsType = {
 
 
 const ListUsers = ({handleSuccessMessage}: PropsType) => {
-    const createData = (
-        id: number,
-        username: string,
-        email: string,
-        phone: string,
-        is_active: boolean,
-        is_installer: boolean,
-    ) => {
-        return {id, username, email, phone, is_active, is_installer};
-    }
-
     const [page, setPage] = useState<number>(1)
     const [openDialog, setOpenDialog] = useState<boolean>(false)
     const [form, setForm] = useState<ReactElement | null>(null)
     const users: ListUserType = useAppSelector(userListSelector)
     const dispatch = useAppDispatch()
 
-    const rows: createDataType[] = users.items.map((user: BaseDetailUser) =>
-        createData(user.id, user.username, user.email, user.phone, user.is_active, user.is_installer)
-    )
+    const rows: BaseDetailUser[]  = users.items.map((user: BaseDetailUser) =>({...user}))
 
     const handleChangePage = (event: React.ChangeEvent<unknown>, value: number) => {
         setPage(value)
@@ -63,10 +41,10 @@ const ListUsers = ({handleSuccessMessage}: PropsType) => {
         setOpenDialog(true)
         setForm(
             <FormUser
-            id={userId}
-            action='UPDATE'
-            handleClose={() => setOpenDialog(false)}
-            handleSuccessMessage={handleSuccessMessage}
+                id={userId}
+                action='UPDATE'
+                handleClose={() => setOpenDialog(false)}
+                handleSuccessMessage={handleSuccessMessage}
             />
         )
     }

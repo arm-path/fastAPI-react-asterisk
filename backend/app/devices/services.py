@@ -64,7 +64,9 @@ class DeviceService(BaseService):
         await cls.update(connection, Device, [Device.id == device_id[0]], {'sip': sip_number})
         await connection.commit()
         created_device = await cls.detail(
-            connection, Device, [Device.id == device_id.id], [defer(Device.password)]
+            connection, Device,
+            [Device.id == device_id.id],
+            [selectinload(Device.model), defer(Device.password)]
         )
         return created_device
 
@@ -75,8 +77,9 @@ class DeviceService(BaseService):
             hash_password = encrypt_password(data.password, key=settings.device.key_password_enctrypt)
             values['password'] = hash_password
         conditions = [Device.id == device_id]
+        options = [selectinload(Device.model), defer(Device.password)]
         await cls.update(connection, Device, conditions, values)
-        updated_device = await cls.detail(connection, Device, conditions, [defer(Device.password)])
+        updated_device = await cls.detail(connection, Device, conditions, options)
         return updated_device
 
     @classmethod

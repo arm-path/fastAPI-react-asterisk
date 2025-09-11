@@ -125,7 +125,7 @@ const FormUser = ({id, action, handleClose, handleSuccessMessage}: PropsType) =>
                         variant='outlined'
                     />
 
-                    <FormChooseGroup groups={groups} setGroups={setGroups}/>
+                    <FormChooseGroup groups={groups} setGroups={setGroups} isOnly={false}/>
 
                     <TextField
                         id='email'
