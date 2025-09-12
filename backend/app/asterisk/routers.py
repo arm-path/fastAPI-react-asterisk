@@ -23,13 +23,13 @@ async def sip_list(
 
 @router.get('/detail/{endpoint_id}')
 async def sip_detail(
-        endpoint_id: int,
+        endpoint_id: str,
         session: Annotated[AsyncSession, Depends(get_connection_db)]) -> AuthSipSchema | None:
     return await AsteriskService.detail(session, endpoint_id)
 
 
 @router.put('/update/{endpoint_id}')
-async def sip_update(endpoint_id: int,
+async def sip_update(endpoint_id: str,
                      data: SipUpdate,
                      session: Annotated[AsyncSession, Depends(get_connection_db)]) -> AuthSipSchema | None:
     return await AsteriskService.update(session, endpoint_id, data)

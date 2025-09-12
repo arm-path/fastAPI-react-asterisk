@@ -4,6 +4,7 @@ import appSlice from './slices/appSlice'
 import groupSlice from './slices/groupSlice'
 import userSlice from './slices/userSlice'
 import deviceSlice from './slices/deviceSlice'
+import sipSlice from './slices/sipSlice'
 
 export const store = configureStore({
     reducer: {
@@ -11,6 +12,7 @@ export const store = configureStore({
         groups: groupSlice,
         user: userSlice,
         devices: deviceSlice,
+        sip: sipSlice,
     }
 })
 

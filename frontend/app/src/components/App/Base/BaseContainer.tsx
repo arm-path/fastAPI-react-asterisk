@@ -5,7 +5,6 @@ import MapsHomeWorkRoundedIcon from '@mui/icons-material/MapsHomeWorkRounded'
 import PeopleOutlineRoundedIcon from '@mui/icons-material/PeopleOutlineRounded'
 import DevicesRoundedIcon from '@mui/icons-material/DevicesRounded'
 import DialerSipRoundedIcon from '@mui/icons-material/DialerSipRounded'
-import SipRoundedIcon from '@mui/icons-material/SipRounded'
 import TaskRoundedIcon from '@mui/icons-material/TaskRounded'
 import PersonIcon from '@mui/icons-material/Person'
 import Chip from '@mui/material/Chip'
@@ -15,8 +14,9 @@ import CallReceivedIcon from '@mui/icons-material/CallReceived'
 import {useSelector} from 'react-redux';
 import {appSelector} from '../../../redux/selectors';
 import {DashboardLayout} from '@toolpad/core/DashboardLayout';
-import User from './User/User';
+import User from './User/User'
 import Device from './Device/Device'
+import Sip from './Sip/Sip'
 
 
 const installerNavigation: Navigation = [
@@ -130,7 +130,8 @@ const BaseContainer = () => {
                 {
                     router.pathname === '/groups' ? <Group basePage={true}/> :
                         router.pathname === '/users' ? <User/> :
-                            router.pathname === '/devices' ? <Device/> : ''
+                            router.pathname === '/devices' ? <Device/> :
+                                router.pathname === '/sip' ? <Sip/> : ''
                 }
 
             </DashboardLayout>

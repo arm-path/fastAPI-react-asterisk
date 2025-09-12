@@ -25,14 +25,14 @@ class AsteriskService:
         return Page.create(items, total=pagination.total, params=params)
 
     @classmethod
-    async def detail(cls, connection: AsyncSession, endpoint_id: int) -> AuthSipSchema | None:
+    async def detail(cls, connection: AsyncSession, endpoint_id: str) -> AuthSipSchema | None:
         query = cls.get_query(endpoint_id)
         sip = await connection.execute(query)
         sip = sip.all()
         return cls.get_sip_structure(sip)[0] if len(cls.get_sip_structure(sip)) > 0 else None
 
     @classmethod
-    async def update(cls, connection: AsyncSession, endpoint_id: int, data: SipUpdate):
+    async def update(cls, connection: AsyncSession, endpoint_id: str, data: SipUpdate):
         query = (
             select(Endpoints).where(Endpoints.id == endpoint_id)
         )
@@ -43,8 +43,7 @@ class AsteriskService:
         if not endpoint.auth:
             raise ObjectNotFoundException('Auth not found')
 
-        values = {k: v for k, v in data.items() if v is not None}
-
+        values = {k: v for k, v in data.model_dump().items() if v is not None}
         if data.context:
             stmt = update(Endpoints).where(Endpoints.id == endpoint_id).values(context=data.context)
             await connection.execute(stmt)
@@ -53,7 +52,7 @@ class AsteriskService:
         stmt = update(Auths).where(Auths.id == Endpoints.auth).values(**values)
         await connection.execute(stmt)
         await connection.commit()
-        return cls.detail(connection, endpoint_id)
+        return await cls.detail(connection, endpoint_id)
 
     @classmethod
     def get_query(cls, endpoint_id: int | None = None):
