@@ -1,19 +1,79 @@
-from sqlalchemy import insert, select, delete
+from typing import List
+
+from fastapi_pagination import Page, Params
+from fastapi_pagination.ext.sqlalchemy import paginate
+from sqlalchemy import insert, select, delete, join, outerjoin
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.asterisk.models import Auths, Aors, Endpoints
+from app.asterisk.schemas import AuthSipSchema, AorsSipSchema, UserSchema, DeviceSchema
 from app.database import session
+from app.devices.models import Device
 from app.exceptions import GeneralDatabaseErrorException, GeneralIntegrityErrorException
+from app.users.models import User
 from app.utils import generate_password
 
 
 class AsteriskService:
 
     @classmethod
-    async def auths_list(cls):
-        async with session() as conn:
-            auths = await conn.execute(select(Auths))
-            return auths.scalars().all()
+    async def list(cls, connection: AsyncSession, params: Params):
+        query = cls.get_query()
+        pagination = await paginate(connection, query)
+        items = cls.get_sip_structure(pagination.items)
+        return Page.create(items, total=pagination.total, params=params)
+
+    @classmethod
+    async def detail(cls, connection: AsyncSession, endpoint_id: int) -> AuthSipSchema | None:
+        query = cls.get_query(endpoint_id)
+        sip = await connection.execute(query)
+        sip = sip.all()
+        return cls.get_sip_structure(sip)[0] if len(cls.get_sip_structure(sip)) > 0 else None
+
+    @classmethod
+    def get_query(cls, endpoint_id: int | None = None):
+        j = (
+            join(Auths, Endpoints, Auths.id == Endpoints.auth)
+            .join(Aors, Endpoints.aors == Aors.id)
+        )
+
+        j = outerjoin(j, Device, Endpoints.id == Device.sip)
+        j = outerjoin(j, User, Endpoints.id == User.sip)
+
+        if endpoint_id:
+            return (
+                select(Auths, Endpoints, Aors, Device, User)
+                .select_from(j).where(Endpoints.id == endpoint_id)
+            )
+
+        return (
+            select(Auths, Endpoints, Aors, Device, User)
+            .select_from(j)
+        )
+
+    @classmethod
+    def get_sip_structure(cls, sip) -> List[AuthSipSchema]:
+        auths_dict = {}
+        for auth, endpoint, aor, device, user in sip:
+            if auth not in auths_dict:
+                auths_dict[auth] = {'auth': auth, 'endpoints': []}
+
+            endpoint.aor_obj = AorsSipSchema.from_orm(aor)
+
+            if device is not None:
+                endpoint.device = DeviceSchema.from_orm(device)
+            if user is not None:
+                endpoint.user = UserSchema.from_orm(user)
+
+            auths_dict[auth]['endpoints'].append(endpoint)
+
+        auths_with_endpoints = []
+        for data in auths_dict.values():
+            data['auth'].endpoints = data['endpoints']
+            auths_with_endpoints.append(data['auth'])
+        items = [AuthSipSchema.from_orm(auth) for auth in auths_with_endpoints]
+        return items
 
     @classmethod
     async def aors_list(cls):

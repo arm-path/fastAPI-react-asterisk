@@ -54,23 +54,6 @@ const installerNavigation: Navigation = [
         segment: 'sip',
         title: 'Виртуальные номера',
         icon: <DialerSipRoundedIcon/>,
-        children: [
-            {
-                segment: 'endpoints',
-                title: 'Endpoints',
-                icon: <SipRoundedIcon/>,
-            },
-            {
-                segment: 'aors',
-                title: 'Aors',
-                icon: <SipRoundedIcon/>,
-            },
-            {
-                segment: 'Auths',
-                title: 'Auths',
-                icon: <SipRoundedIcon/>,
-            },
-        ],
     },
     {
         kind: 'header',
