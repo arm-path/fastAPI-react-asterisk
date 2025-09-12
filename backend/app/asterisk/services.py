@@ -2,15 +2,15 @@ from typing import List
 
 from fastapi_pagination import Page, Params
 from fastapi_pagination.ext.sqlalchemy import paginate
-from sqlalchemy import insert, select, delete, join, outerjoin
+from sqlalchemy import insert, select, delete, join, outerjoin, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.asterisk.models import Auths, Aors, Endpoints
-from app.asterisk.schemas import AuthSipSchema, AorsSipSchema, UserSchema, DeviceSchema
+from app.asterisk.schemas import AuthSipSchema, AorsSipSchema, UserSchema, DeviceSchema, SipUpdate
 from app.database import session
 from app.devices.models import Device
-from app.exceptions import GeneralDatabaseErrorException, GeneralIntegrityErrorException
+from app.exceptions import GeneralDatabaseErrorException, GeneralIntegrityErrorException, ObjectNotFoundException
 from app.users.models import User
 from app.utils import generate_password
 
@@ -30,6 +30,30 @@ class AsteriskService:
         sip = await connection.execute(query)
         sip = sip.all()
         return cls.get_sip_structure(sip)[0] if len(cls.get_sip_structure(sip)) > 0 else None
+
+    @classmethod
+    async def update(cls, connection: AsyncSession, endpoint_id: int, data: SipUpdate):
+        query = (
+            select(Endpoints).where(Endpoints.id == endpoint_id)
+        )
+        result = await connection.execute(query)
+        endpoint = result.scalar_one_or_none()
+        if not endpoint:
+            raise ObjectNotFoundException('Endpoints not found')
+        if not endpoint.auth:
+            raise ObjectNotFoundException('Auth not found')
+
+        values = {k: v for k, v in data.items() if v is not None}
+
+        if data.context:
+            stmt = update(Endpoints).where(Endpoints.id == endpoint_id).values(context=data.context)
+            await connection.execute(stmt)
+            del values['context']
+
+        stmt = update(Auths).where(Auths.id == Endpoints.auth).values(**values)
+        await connection.execute(stmt)
+        await connection.commit()
+        return cls.detail(connection, endpoint_id)
 
     @classmethod
     def get_query(cls, endpoint_id: int | None = None):

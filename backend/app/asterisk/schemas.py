@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Literal
 
 from pydantic import BaseModel, EmailStr, ConfigDict
 
@@ -53,3 +53,9 @@ class AuthSipSchema(BaseModel):
     endpoints: List[EndpointsSipSchema]
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class SipUpdate(BaseModel):
+    password: str
+    auth_type: Optional[Literal['userpass', 'md5', 'google_oauth']]
+    context: Optional[str]  # TODO: Возможность работы с контекстами, для ограничения вызовов.
