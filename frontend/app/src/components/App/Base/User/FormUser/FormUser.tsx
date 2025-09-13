@@ -28,6 +28,7 @@ import FormChooseGroup from '../../Group/FormChooseGroup/FormChooseGroup'
 
 type PropsType = {
     id?: number
+    createByGroup?: ChoicesGroup[]
     handleClose: () => void
     handleSuccessMessage: (msg: string) => void
     action: 'CREATE' | 'UPDATE' | 'DELETE'
@@ -38,7 +39,7 @@ export type ChoicesGroup = {
     title: string;
 };
 
-const FormUser = ({id, action, handleClose, handleSuccessMessage}: PropsType) => {
+const FormUser = ({id, createByGroup, action, handleClose, handleSuccessMessage}: PropsType) => {
 
     const [username, setUsername] = useState<string>('')
     const [usernameTouched, setUsernameTouched] = useState<boolean>(false)
@@ -56,6 +57,10 @@ const FormUser = ({id, action, handleClose, handleSuccessMessage}: PropsType) =>
     useEffect(() => {
         if (id) dispatch(detailUser(id))
     }, [id, dispatch])
+
+    useEffect(() => {
+        if (createByGroup) setGroups(createByGroup)
+    }, []);
 
     useEffect(() => {
         if (user.data && id) {

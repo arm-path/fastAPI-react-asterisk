@@ -20,7 +20,7 @@ import ActionMenu from './ActionMenu/ActionMenu'
 import GroupUser from '../User/GroupUser/GroupUser'
 import GroupDevice from '../Device/GroupDevice/GroupDevice'
 import {UserInGroups} from '../../../../redux/slices/userSlice'
-import {DeviceInGroups} from '../../../../redux/slices/deviceSlice'
+import {DeviceInGroups, listModelDevice} from '../../../../redux/slices/deviceSlice'
 import {
     entitiesGroupSelector,
     groupActionSelector,
@@ -85,8 +85,8 @@ const GroupItem = (
                         }}
                                   checked={groupIds.some((g: any) => g.id === group.id)}
                                   onChange={
-                            (event: ChangeEvent<HTMLInputElement>) => handleChoiceGroup(event, group.id, group.title)
-                        }
+                                      (event: ChangeEvent<HTMLInputElement>) => handleChoiceGroup(event, group.id, group.title)
+                                  }
                         />
                     </div>
                 }
@@ -141,6 +141,7 @@ const Group = ({basePage, groupIds, handleChoiceGroup}: propsGroupType) => {
 
     useEffect(() => {
         dispatch(listGroup())
+        dispatch(listModelDevice())
     }, [])
 
     const handleCreatedGroup: (msg: string) => void = (msg: string) => {

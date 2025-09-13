@@ -9,6 +9,7 @@ import {DetailGroup} from '../../../../../redux/slices/groupSlice'
 import FormUser from '../../User/FormUser/FormUser'
 import {useSelector} from 'react-redux';
 import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector';
+import FormDevice from '../../Device/FormDevice/FormDevice';
 
 
 type PropsType = {
@@ -71,16 +72,30 @@ const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsTy
     const handleClickOpenCreateUser: () => void = () => {
         setAnchorEl(null)
         setOpenDialog(true)
-        // setForm(
-        //     <FormUser
-        //         username=''
-        //         group_id={group.id}
-        //         email=''
-        //         phone=''
-        //         description=''
-        //         action={'ADD'}
-        //     />
-        // )
+        setForm(
+            <FormUser
+                createByGroup={[{id: group.id, title: group.title}]}
+                handleClose={() => setOpenDialog(false)}
+                handleSuccessMessage={() => {
+                }}
+                action='CREATE'
+            />
+        )
+    }
+
+    const handleClickOpenCreateDevice: () => void = () => {
+        setAnchorEl(null)
+        setOpenDialog(true)
+        setForm(
+            <FormDevice
+                createByGroup={[{id: group.id, title: group.title}]}
+                handleClose={() => setOpenDialog(false)}
+                handleSuccessMessage={() => {
+
+                }}
+                action='CREATE'
+            />
+        )
     }
 
     const handleCloseDialog: () => void = () => {
@@ -108,6 +123,7 @@ const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsTy
                 <MenuItem onClick={handleClickOpenEditGroup}>Редактировать</MenuItem>
                 <MenuItem onClick={handleClickOpenCreateGroup}>Новая группа</MenuItem>
                 <MenuItem onClick={handleClickOpenCreateUser}>Новый пользователь</MenuItem>
+                <MenuItem onClick={handleClickOpenCreateDevice}>Новое устройство</MenuItem>
                 <MenuItem onClick={handleClickOpenDeleteGroup}>Удалить</MenuItem>
             </Menu>
 

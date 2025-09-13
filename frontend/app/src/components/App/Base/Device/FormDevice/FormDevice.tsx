@@ -25,6 +25,7 @@ import {
 
 type PropsType = {
     id?: number
+    createByGroup?: ChoicesGroup[]
     handleClose: () => void
     handleSuccessMessage: (msg: string) => void
     action: 'CREATE' | 'UPDATE' | 'DELETE'
@@ -35,7 +36,7 @@ export type ChoicesGroup = {
     title: string;
 };
 
-const FormDevice = ({id, action, handleClose, handleSuccessMessage}: PropsType) => {
+const FormDevice = ({id, createByGroup, action, handleClose, handleSuccessMessage}: PropsType) => {
 
     const [title, setTitle] = useState<string>('')
     const [model_id, setModelId] = useState<number>(0)
@@ -55,6 +56,7 @@ const FormDevice = ({id, action, handleClose, handleSuccessMessage}: PropsType) 
 
     useEffect(() => {
         setModels(model.items)
+        if (createByGroup) setGroups(createByGroup)
     }, []);
 
     useEffect(() => {

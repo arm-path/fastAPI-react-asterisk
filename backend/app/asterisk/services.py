@@ -49,7 +49,7 @@ class AsteriskService:
             await connection.execute(stmt)
             del values['context']
 
-        stmt = update(Auths).where(Auths.id == Endpoints.auth).values(**values)
+        stmt = update(Auths).where(Auths.id == endpoint.auth).values(**values)
         await connection.execute(stmt)
         await connection.commit()
         return await cls.detail(connection, endpoint_id)

@@ -1,10 +1,11 @@
-import React from 'react'
+import React, {MouseEvent} from 'react'
 import List from '@mui/material/List'
 import ListItemButton from '@mui/material/ListItemButton'
 import ListItemIcon from '@mui/material/ListItemIcon'
 import ScreenLockPortraitIcon from '@mui/icons-material/ScreenLockPortrait'
 import ListItemText from '@mui/material/ListItemText'
 import Collapse from '@mui/material/Collapse'
+import ActionDeviceMenu from '../../Device/ActionMenu/ActionMenu'
 
 
 export type DeviceInGroupType = {
@@ -23,11 +24,15 @@ const GroupDevice = ({device, isOpen}: PropsType) => {
     return (
         <Collapse in={isOpen} timeout='auto' unmountOnExit>
             <List component='div'>
-                <ListItemButton sx={{pl: 9}}>
+                <ListItemButton sx={{pl: 9, maxWidth: 380}}>
                     <ListItemIcon>
                         <ScreenLockPortraitIcon/>
                     </ListItemIcon>
                     <ListItemText primary={device.title}/>
+                    <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
+                                  onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
+                        <ActionDeviceMenu device={{id: device.id}}/>
+                    </ListItemIcon>
                 </ListItemButton>
             </List>
         </Collapse>
