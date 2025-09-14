@@ -16,11 +16,13 @@ export type DeviceInGroupType = {
 
 type PropsType = {
     device: DeviceInGroupType,
-    isOpen: boolean,
+    group_id: number
+    handleCreatedGroup: (msg: string) => void
+    isOpen: boolean
 }
 
 
-const GroupDevice = ({device, isOpen}: PropsType) => {
+const GroupDevice = ({device, group_id, handleCreatedGroup, isOpen}: PropsType) => {
     return (
         <Collapse in={isOpen} timeout='auto' unmountOnExit>
             <List component='div'>
@@ -31,7 +33,11 @@ const GroupDevice = ({device, isOpen}: PropsType) => {
                     <ListItemText primary={device.title}/>
                     <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                                   onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
-                        <ActionDeviceMenu device={{id: device.id}}/>
+                        <ActionDeviceMenu
+                            device={{id: device.id}}
+                            group_id={group_id}
+                            handleCreatedGroup={handleCreatedGroup}
+                        />
                     </ListItemIcon>
                 </ListItemButton>
             </List>

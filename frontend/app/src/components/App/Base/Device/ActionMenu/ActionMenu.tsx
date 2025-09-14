@@ -7,25 +7,37 @@ import DialogComponent from '../../../Dialog/Dialog'
 import {useAppDispatch} from '../../../../../redux/hooks'
 import FormDevice from '../FormDevice/FormDevice'
 import {afterCUDDeviceReducer} from '../../../../../redux/slices/deviceSlice'
+import {updatingGroupEntities} from '../../../../../redux/slices/groupSlice'
 
 
 type PropsType = {
     device: {
         id: number,
     }
+    group_id: number,
+    handleCreatedGroup: (msg: string) => void
 }
 
 
-const ActionMenu = ({device}: PropsType) => {
+const ActionMenu = ({device, group_id, handleCreatedGroup}: PropsType) => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
     const [openDialog, setOpenDialog] = useState(false)
     const [form, setForm] = useState<ReactElement | null>(null)
+    const open = Boolean(anchorEl)
 
     const dispatch = useAppDispatch()
 
+    const handleSuccessUpdatedMessage = async () => {
+        await dispatch(updatingGroupEntities(group_id))
+        handleCreatedGroup('Device was updated')
+    }
 
-    const open = Boolean(anchorEl)
+    const handleSuccessDeletedMessage = async () => {
+        await dispatch(updatingGroupEntities(group_id))
+        handleCreatedGroup('Device was deleted')
+    }
+
     const handleClick = (event: MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget)
     }
@@ -39,7 +51,7 @@ const ActionMenu = ({device}: PropsType) => {
         setForm(<FormDevice
             id={device.id}
             handleClose={() => setOpenDialog(false)}
-            handleSuccessMessage={(msg: string)=>{}}
+            handleSuccessMessage={handleSuccessUpdatedMessage}
             action='UPDATE'
         />)
 
@@ -51,7 +63,7 @@ const ActionMenu = ({device}: PropsType) => {
         setForm(<FormDevice
             id={device.id}
             handleClose={() => setOpenDialog(false)}
-            handleSuccessMessage={(msg: string)=>{}}
+            handleSuccessMessage={handleSuccessDeletedMessage}
             action='DELETE'
         />)
     }

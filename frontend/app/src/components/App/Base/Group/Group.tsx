@@ -14,13 +14,19 @@ import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown'
 import ArrowRightIcon from '@mui/icons-material/ArrowRight'
 import {pink} from '@mui/material/colors';
 
-import {CUDReducer, detailGroup, DetailGroup, listGroup} from '../../../../redux/slices/groupSlice'
+import {
+    CUDReducer,
+    detailGroup,
+    DetailGroup,
+    listGroup,
+    updatingGroupEntities
+} from '../../../../redux/slices/groupSlice'
 import {useAppDispatch} from '../../../../redux/hooks'
 import ActionMenu from './ActionMenu/ActionMenu'
 import GroupUser from '../User/GroupUser/GroupUser'
 import GroupDevice from '../Device/GroupDevice/GroupDevice'
 import {UserInGroups} from '../../../../redux/slices/userSlice'
-import {DeviceInGroups, listModelDevice} from '../../../../redux/slices/deviceSlice'
+import {createDevice, DeviceInGroups, listModelDevice} from '../../../../redux/slices/deviceSlice'
 import {
     entitiesGroupSelector,
     groupActionSelector,
@@ -66,6 +72,11 @@ const GroupItem = (
         }
     }
 
+    const handleCreatedEntities = async (msg: string) => {
+        await dispatch(updatingGroupEntities(group.id))
+        handleCreatedGroup(msg)
+    }
+
 
     return (
         <>
@@ -99,6 +110,7 @@ const GroupItem = (
                             group={group}
                             handleCreatedGroup={handleCreatedGroup}
                             handleRegeneratedGroup={handleRegeneratedGroup}
+                            handleCreatedEntities={handleCreatedEntities}
                         />
                     }
                 </ListItemIcon>
@@ -118,8 +130,20 @@ const GroupItem = (
                     ))}
                 </List>
             </Collapse>
-            {basePage && users.map((el: UserInGroups) => <GroupUser user={el} isOpen={open}/>)}
-            {basePage && devices.map((el: DeviceInGroups) => <GroupDevice device={el} isOpen={open}/>)}
+            {basePage && users.map((el: UserInGroups) => (
+                <GroupUser
+                    user={el}
+                    group_id={group.id}
+                    isOpen={open}
+                    handleCreatedGroup={handleCreatedGroup}
+                />))}
+            {basePage && devices.map((el: DeviceInGroups) => (<
+                GroupDevice
+                device={el}
+                group_id={group.id}
+                handleCreatedGroup={handleCreatedGroup}
+                isOpen={open}
+            />))}
         </>
     );
 }

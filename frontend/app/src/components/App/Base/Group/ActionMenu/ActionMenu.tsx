@@ -10,16 +10,20 @@ import FormUser from '../../User/FormUser/FormUser'
 import {useSelector} from 'react-redux';
 import {formGroupSelector} from '../../../../../redux/selectors/GroupSelector';
 import FormDevice from '../../Device/FormDevice/FormDevice';
+import {userCUDSelector} from '../../../../../redux/selectors/userSelector';
+import {deviceCUDSelector} from '../../../../../redux/selectors/deviceSelector';
 
 
 type PropsType = {
     group: DetailGroup
     handleRegeneratedGroup: () => void
     handleCreatedGroup: (msg: string) => void
+    handleCreatedEntities: (msg: string) => void
 }
 
 
-const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsType) => {
+const ActionMenu = (
+    {group, handleCreatedGroup, handleRegeneratedGroup, handleCreatedEntities}: PropsType) => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
     const [openDialog, setOpenDialog] = useState(false)
@@ -28,6 +32,8 @@ const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsTy
     const open: boolean = Boolean(anchorEl)
 
     const formGroup = useSelector(formGroupSelector)
+    const formUser = useSelector(userCUDSelector)
+    const formDevice = useSelector(deviceCUDSelector)
 
     const handleClick: (event: MouseEvent<HTMLElement>) => void = (event) => {
         setAnchorEl(event.currentTarget)
@@ -100,6 +106,15 @@ const ActionMenu = ({group, handleCreatedGroup, handleRegeneratedGroup}: PropsTy
 
     const handleCloseDialog: () => void = () => {
         setOpenDialog(false)
+    }
+
+
+    if (formUser.status === 'success') {
+        handleCreatedEntities('User was successfully created')
+    }
+
+    if (formDevice.status === 'success') {
+        handleCreatedEntities('Device was successfully created')
     }
 
     if (openDialog && formGroup.status === 'success') {

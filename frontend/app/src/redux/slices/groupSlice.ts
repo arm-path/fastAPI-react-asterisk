@@ -61,11 +61,13 @@ const groupSlice = createSlice({
     initialState,
     reducers: {
         CUDReducer: (state: InitialState, action: PayloadAction) => {
+            console.log(state.CUDGroup.detail)
             if (state.CUDGroup.detail) {
                 if (state.CUDGroup.action === 'create') {
                     state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
                 }
                 if (state.CUDGroup.action === 'update') {
+
                     delete state.entities[state.CUDGroup.detail.id]
                     state.entities[state.CUDGroup.detail.id] = state.CUDGroup.detail
                 }
@@ -82,6 +84,7 @@ const groupSlice = createSlice({
             }
         },
     },
+
     extraReducers: (builder) => {
         builder
             .addCase(listGroup.pending, (state: InitialState) => {
@@ -174,6 +177,21 @@ const groupSlice = createSlice({
                     detail: action.payload.data
                 }
             })
+            .addCase(updatingGroupEntities.pending, (state, action) => {
+                state.CUDGroup.loading = true
+            })
+            .addCase(updatingGroupEntities.fulfilled, (state, action) => {
+                console.log(action.payload.data)
+                if (action.payload.code === 200) {
+                    state.CUDGroup = {
+                        ...state.CUDGroup,
+                        action: 'update',
+                        status: 'success',
+                        message: '',
+                        detail: action.payload.data
+                    }
+                }
+            })
     }
 })
 
@@ -209,6 +227,13 @@ export const deleteGroup = createAppAsyncThunk(
     'group/delete',
     async (id: number) => {
         return await GroupApi.delete(id)
+    }
+)
+
+export const updatingGroupEntities = createAppAsyncThunk(
+    'group/updatingGroupEntities',
+    async (id: number) => {
+        return GroupApi.detail(id)
     }
 )
 

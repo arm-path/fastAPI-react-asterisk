@@ -12,10 +12,12 @@ import {UserInGroups} from '../../../../../redux/slices/userSlice'
 
 type PropsType = {
     user: UserInGroups,
+    group_id: number
     isOpen: boolean,
+    handleCreatedGroup: (msg: string) => void
 }
 
-const GroupUser = ({user, isOpen}: PropsType) => {
+const GroupUser = ({user, group_id, isOpen, handleCreatedGroup}: PropsType) => {
     return (
         <Collapse in={isOpen} timeout='auto' unmountOnExit>
             <List component='div'>
@@ -26,7 +28,7 @@ const GroupUser = ({user, isOpen}: PropsType) => {
                     <ListItemText primary={user.username}/>
                     <ListItemIcon onClick={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}
                                   onMouseDown={(e: MouseEvent<HTMLDivElement>) => e.stopPropagation()}>
-                        <ActionUserMenu user={user}/>
+                        <ActionUserMenu handleCreatedGroup={handleCreatedGroup} user={user} group_id={group_id}/>
                     </ListItemIcon>
                 </ListItemButton>
             </List>

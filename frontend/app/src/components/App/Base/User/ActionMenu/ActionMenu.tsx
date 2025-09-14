@@ -7,26 +7,38 @@ import DialogComponent from '../../../Dialog/Dialog'
 import {useAppDispatch} from '../../../../../redux/hooks'
 import {afterCUDUserReducer, detailUser} from '../../../../../redux/slices/userSlice'
 import FormUser from '../FormUser/FormUser';
+import {updatingGroupEntities} from '../../../../../redux/slices/groupSlice'
 
 
 type PropsType = {
     user: {
         id: number,
         username: string
-    }
+    },
+    group_id: number,
+    handleCreatedGroup: (msg: string) => void
 }
 
 
-const ActionMenu = ({user}: PropsType) => {
+const ActionMenu = ({user, group_id, handleCreatedGroup}: PropsType) => {
 
     const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null)
     const [openDialog, setOpenDialog] = useState(false)
     const [form, setForm] = useState<ReactElement | null>(null)
 
     const dispatch = useAppDispatch()
-
-
     const open = Boolean(anchorEl)
+
+    const handleSuccessUpdatedMessage = async () => {
+        await dispatch(updatingGroupEntities(group_id))
+        handleCreatedGroup('User was updated')
+    }
+
+    const handleSuccessDeletedMessage = async () => {
+        await dispatch(updatingGroupEntities(group_id))
+        handleCreatedGroup('User was deleted')
+    }
+
     const handleClick = (event: MouseEvent<HTMLElement>) => {
         setAnchorEl(event.currentTarget)
     }
@@ -41,8 +53,7 @@ const ActionMenu = ({user}: PropsType) => {
         setForm(<FormUser
             id={user.id}
             handleClose={() => setOpenDialog(false)}
-            handleSuccessMessage={(msg: string) => {
-            }}
+            handleSuccessMessage={handleSuccessUpdatedMessage}
             action='UPDATE'
         />)
     }
@@ -54,8 +65,7 @@ const ActionMenu = ({user}: PropsType) => {
         setForm(<FormUser
             id={user.id}
             handleClose={() => setOpenDialog(false)}
-            handleSuccessMessage={(msg: string) => {
-            }}
+            handleSuccessMessage={handleSuccessDeletedMessage}
             action='DELETE'
         />)
     }
